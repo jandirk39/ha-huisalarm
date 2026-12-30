@@ -620,7 +620,7 @@ class Regels:
             if state is None:
                 continue
             leden = state.attributes.get("entity_id")
-            if isinstance(leden, (list, tuple)) and leden:
+            if isinstance(leden, (list, tuple, set, frozenset)) and leden:
                 wachtrij.extend(leden)
                 continue
             # Onbereikbaar: de stand is onbekend, dus straks uit.

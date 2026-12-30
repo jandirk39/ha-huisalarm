@@ -267,7 +267,7 @@ async def _lampen(hass, huis):
     hass.states.async_set("light.b", "off")
     hass.states.async_set("light.c", "on", warm)
     hass.states.async_set("light.d", "on", {"color_mode": "onoff"})
-    hass.states.async_set("light.groep", "on", {"entity_id": ["light.b", "light.c"]})
+    hass.states.async_set("light.groep", "on", {"entity_id": {"light.b", "light.c"}})
     return {"lampen": ["light.a", "light.groep", "light.d"]}
 
 
