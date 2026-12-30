@@ -51,6 +51,8 @@ CODE_VELD = s.TextSelector(s.TextSelectorConfig(type=s.TextSelectorType.PASSWORD
 # de rest mag leeg blijven. Een leeg onderdeel doet niets.
 ONDERDELEN: dict[str, dict[str, Any]] = {
     "aanwezigheid": {
+        c.PERSONEN: _entiteit("person", True),
+        c.WEG_NA: _getal(0, 60, 1, "min"),
         c.NIEMAND_THUIS: _entiteit(["switch", "input_boolean", "binary_sensor"]),
     },
     "opstaan": {
@@ -68,7 +70,7 @@ ONDERDELEN: dict[str, dict[str, Any]] = {
         c.OP_TOILET_WACHT: _getal(3, 60, 1, "s"),
     },
     "afgaan": {
-        c.SIRENES: _entiteit("switch", True),
+        c.SIRENES: _entiteit(["siren", "switch"], True),
         c.VOLUMES: _entiteit("select", True),
         c.VOLUME_HARD: VOLUME,
         c.KEER_HARD: _getal(0, 50),
@@ -120,6 +122,12 @@ def _schema(onderdeel: str, huidig: dict[str, Any]) -> vol.Schema:
 
 
 def _fouten(onderdeel: str, invoer: dict[str, Any]) -> dict[str, str]:
+    if (
+        onderdeel == "aanwezigheid"
+        and invoer.get(c.PERSONEN)
+        and invoer.get(c.NIEMAND_THUIS)
+    ):
+        return {c.NIEMAND_THUIS: "kies_een"}
     if (
         onderdeel == "opstaan"
         and invoer.get(c.OP_SENSOR)

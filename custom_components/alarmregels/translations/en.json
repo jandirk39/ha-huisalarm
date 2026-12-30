@@ -13,10 +13,14 @@
         "title": "Away and home",
         "description": "Arm away when everyone has left and disarm when someone is home. Leave empty to turn this part off.",
         "data": {
-          "niemand_thuis": "Nobody home"
+          "personen": "People",
+          "weg_na": "Away only after",
+          "niemand_thuis": "Or: switch or sensor for nobody home"
         },
         "data_description": {
-          "niemand_thuis": "A switch or sensor that is on when nobody is home."
+          "personen": "Arms away when all these people have left and disarms as soon as one comes home. An unknown location does not count as away.",
+          "weg_na": "How long everyone must be away before the alarm is armed. Prevents a short GPS jump from arming it. Only applies to people.",
+          "niemand_thuis": "Only if you choose no people. Must be on when nobody is home."
         }
       },
       "opstaan": {
@@ -95,7 +99,8 @@
     },
     "error": {
       "geen_bevestiging": "Choose at least one second sign: motion or a reading.",
-      "geen_lamp": "Choose the light this switch controls."
+      "geen_lamp": "Choose the light this switch controls.",
+      "kies_een": "Choose people or this switch, not both."
     }
   },
   "options": {
@@ -123,10 +128,14 @@
         "title": "Away and home",
         "description": "Arm away when everyone has left and disarm when someone is home. Leave empty to turn this part off.",
         "data": {
-          "niemand_thuis": "Nobody home"
+          "personen": "People",
+          "weg_na": "Away only after",
+          "niemand_thuis": "Or: switch or sensor for nobody home"
         },
         "data_description": {
-          "niemand_thuis": "A switch or sensor that is on when nobody is home."
+          "personen": "Arms away when all these people have left and disarms as soon as one comes home. An unknown location does not count as away.",
+          "weg_na": "How long everyone must be away before the alarm is armed. Prevents a short GPS jump from arming it. Only applies to people.",
+          "niemand_thuis": "Only if you choose no people. Must be on when nobody is home."
         }
       },
       "opstaan": {
@@ -205,7 +214,8 @@
     },
     "error": {
       "geen_bevestiging": "Choose at least one second sign: motion or a reading.",
-      "geen_lamp": "Choose the light this switch controls."
+      "geen_lamp": "Choose the light this switch controls.",
+      "kies_een": "Choose people or this switch, not both."
     }
   },
   "entity": {

@@ -4,7 +4,7 @@ Eén integratie met een menu voor de regels rond een bestaand alarmpaneel, bijvo
 
 | Onderdeel | Wat het doet |
 |---|---|
-| Weg en thuis | Alarm op Weg als iedereen weg is, en uit zodra er iemand thuis is. |
+| Weg en thuis | Alarm op Weg als alle gekozen personen weg zijn, en uit zodra er iemand thuiskomt. Een eigen schakelaar of sensor kan ook. |
 | Opstaan | Alarm uit als iemand opstaat. |
 | Alarm gaat af | Sirenes eerst hard en dan zacht, lampen knipperen rood, en blijven herhalen tot het alarm uit is. |
 | Telegram | Vraag met Ja en Nee bij alarm, en berichten bij in- en uitschakelen. |

@@ -10,7 +10,7 @@ import logging
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.const import STATE_HOME, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import Event, HomeAssistant, State, callback
 from homeassistant.helpers import (
     config_validation as cv,
@@ -64,6 +64,7 @@ from .const import (
     OP_WAARDE_2,
     OP_WACHTTIJD,
     PANEEL,
+    PERSONEN,
     SIRENE_AAN,
     SIRENE_UIT,
     SIRENES,
@@ -72,6 +73,7 @@ from .const import (
     VOLUME_ZACHT,
     VOLUMES,
     VRAAG_UITZETTEN,
+    WEG_NA,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -140,6 +142,7 @@ class Regels:
 
         self._gestart = False
         self._los: list[Callable[[], None]] = []
+        self._los_weg: Callable[[], None] | None = None
         self._los_opstaan: list[Callable[[], None]] = []
         self._los_slim: list[Callable[[], None]] = []
         self._luisteraars: list[Callable[[], None]] = []
@@ -270,13 +273,20 @@ class Regels:
                 self.hass, [self.paneel_id], self._paneel_gewijzigd
             )
         )
-        if afwezig := self.optie.get(NIEMAND_THUIS):
+        if personen := self.optie.get(PERSONEN):
+            self._los.append(
+                async_track_state_change_event(
+                    self.hass, personen, self._personen_gewijzigd
+                )
+            )
+            self._verwerk_personen()
+        elif afwezig := self.optie.get(NIEMAND_THUIS):
             self._los.append(
                 async_track_state_change_event(
                     self.hass, [afwezig], self._afwezig_gewijzigd
                 )
             )
-            self._verwerk_afwezig(self.hass.states.get(afwezig))
+            self._verwerk_afwezig(_geldig(self.hass.states.get(afwezig)))
         if sensor := self.optie.get(OP_SENSOR):
             self._los.append(
                 async_track_state_change_event(
@@ -301,6 +311,7 @@ class Regels:
         for los in self._los:
             los()
         self._los.clear()
+        self._stop_weg()
         self._stop_opstaan()
         await self._stop_alarm(None)
         for taak in list(self._taken):
@@ -470,11 +481,19 @@ class Regels:
                 "select", "select_option", {"entity_id": volumes, "option": stand}
             )
 
+    async def _sirene(self, actie: str) -> None:
+        """Bedien de sirenes, per soort entiteit (siren of switch)."""
+        per_domein: dict[str, list[str]] = {}
+        for sirene in self.optie.get(SIRENES) or []:
+            per_domein.setdefault(sirene.split(".")[0], []).append(sirene)
+        await asyncio.gather(
+            *(self._doe(d, actie, {"entity_id": e}) for d, e in per_domein.items())
+        )
+
     async def _sirene_keer(self) -> None:
-        sirenes = {"entity_id": self.optie[SIRENES]}
-        await self._doe("switch", "turn_on", sirenes)
+        await self._sirene("turn_on")
         await slaap(self.optie[SIRENE_AAN])
-        await self._doe("switch", "turn_off", sirenes)
+        await self._sirene("turn_off")
         await slaap(self.optie[SIRENE_UIT])
 
     async def _sirenes(self) -> None:
@@ -529,8 +548,8 @@ class Regels:
         if not self._alarm_echt:
             return
         taken = []
-        if sirenes := self.optie.get(SIRENES):
-            taken.append(self._doe("switch", "turn_off", {"entity_id": sirenes}))
+        if self.optie.get(SIRENES):
+            taken.append(self._sirene("turn_off"))
         doel = self._lampdoel()
         if doel:
             taken.append(self._doe("light", "turn_off", {**doel, "transition": 0}))
@@ -618,11 +637,55 @@ class Regels:
 
     @callback
     def _afwezig_gewijzigd(self, event: Event) -> None:
-        self._verwerk_afwezig(event.data["new_state"])
+        self._verwerk_afwezig(_geldig(event.data["new_state"]))
 
     @callback
-    def _verwerk_afwezig(self, state: State | None) -> None:
-        nu = _geldig(state)
+    def _personen_gewijzigd(self, _event: Event) -> None:
+        self._verwerk_personen()
+
+    @callback
+    def _stop_weg(self) -> None:
+        if self._los_weg:
+            self._los_weg()
+            self._los_weg = None
+
+    def _personen_afwezig(self) -> str | None:
+        """Geef "off" als er iemand thuis is, "on" als iedereen zeker weg is."""
+        standen = [
+            _geldig(self.hass.states.get(p)) for p in self.optie.get(PERSONEN) or []
+        ]
+        if STATE_HOME in standen:
+            return "off"
+        # Een onbekende locatie telt niet als weg.
+        return None if None in standen else "on"
+
+    @callback
+    def _verwerk_personen(self) -> None:
+        """Thuis telt meteen, weg pas na de wachttijd (tegen GPS-sprongen)."""
+        nu = self._personen_afwezig()
+        if nu != "on" or self._afwezig in (None, "on"):
+            self._stop_weg()
+            self._verwerk_afwezig(nu)
+            return
+        if self._los_weg:
+            return
+
+        @callback
+        def _klaar(_nu: datetime) -> None:
+            self._los_weg = None
+            self._verwerk_afwezig(self._personen_afwezig())
+
+        self._los_weg = async_call_later(self.hass, self.optie[WEG_NA] * 60, _klaar)
+
+    def _zeker_thuis(self) -> bool:
+        """Is er iemand thuis? Zonder instelling wordt dat aangenomen."""
+        if self.optie.get(PERSONEN):
+            return self._afwezig == "off"
+        afwezig = self.optie.get(NIEMAND_THUIS)
+        return not afwezig or _geldig(self.hass.states.get(afwezig)) == "off"
+
+    @callback
+    def _verwerk_afwezig(self, nu: str | None) -> None:
         if nu not in ("on", "off") or nu == self._afwezig:
             # Even onbereikbaar en daarna hetzelfde telt niet als verandering.
             return
@@ -647,8 +710,7 @@ class Regels:
             return
         if self.paneel != THUIS:
             return
-        afwezig = self.optie.get(NIEMAND_THUIS)
-        if afwezig and _geldig(self.hass.states.get(afwezig)) != "off":
+        if not self._zeker_thuis():
             return
         vanaf = dt_util.parse_time(self.optie[OP_VANAF])
         tot = dt_util.parse_time(self.optie[OP_TOT])

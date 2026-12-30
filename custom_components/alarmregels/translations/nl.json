@@ -13,10 +13,14 @@
         "title": "Weg en thuis",
         "description": "Zet het alarm op Weg als iedereen weg is en uit zodra er iemand thuis is. Leeg laten zet dit onderdeel uit.",
         "data": {
-          "niemand_thuis": "Niemand thuis"
+          "personen": "Personen",
+          "weg_na": "Weg pas na",
+          "niemand_thuis": "Of: schakelaar of sensor Niemand thuis"
         },
         "data_description": {
-          "niemand_thuis": "Een schakelaar of sensor die aan staat als er niemand thuis is."
+          "personen": "Het alarm gaat op Weg als al deze personen weg zijn, en uit zodra er een thuiskomt. Een onbekende locatie telt niet als weg.",
+          "weg_na": "Zo lang moet iedereen weg zijn voordat het alarm aangaat. Voorkomt dat een korte GPS-sprong het alarm inschakelt. Geldt alleen voor personen.",
+          "niemand_thuis": "Alleen als je geen personen kiest. Moet aan zijn als er niemand thuis is."
         }
       },
       "opstaan": {
@@ -95,7 +99,8 @@
     },
     "error": {
       "geen_bevestiging": "Kies minstens één tweede teken: beweging of een meting.",
-      "geen_lamp": "Kies de lamp die de schakelaar bedient."
+      "geen_lamp": "Kies de lamp die de schakelaar bedient.",
+      "kies_een": "Kies personen of deze schakelaar, niet allebei."
     }
   },
   "options": {
@@ -123,10 +128,14 @@
         "title": "Weg en thuis",
         "description": "Zet het alarm op Weg als iedereen weg is en uit zodra er iemand thuis is. Leeg laten zet dit onderdeel uit.",
         "data": {
-          "niemand_thuis": "Niemand thuis"
+          "personen": "Personen",
+          "weg_na": "Weg pas na",
+          "niemand_thuis": "Of: schakelaar of sensor Niemand thuis"
         },
         "data_description": {
-          "niemand_thuis": "Een schakelaar of sensor die aan staat als er niemand thuis is."
+          "personen": "Het alarm gaat op Weg als al deze personen weg zijn, en uit zodra er een thuiskomt. Een onbekende locatie telt niet als weg.",
+          "weg_na": "Zo lang moet iedereen weg zijn voordat het alarm aangaat. Voorkomt dat een korte GPS-sprong het alarm inschakelt. Geldt alleen voor personen.",
+          "niemand_thuis": "Alleen als je geen personen kiest. Moet aan zijn als er niemand thuis is."
         }
       },
       "opstaan": {
@@ -205,7 +214,8 @@
     },
     "error": {
       "geen_bevestiging": "Kies minstens één tweede teken: beweging of een meting.",
-      "geen_lamp": "Kies de lamp die de schakelaar bedient."
+      "geen_lamp": "Kies de lamp die de schakelaar bedient.",
+      "kies_een": "Kies personen of deze schakelaar, niet allebei."
     }
   },
   "entity": {

@@ -243,6 +243,23 @@ async def test_sirene_gaat_ook_af_als_telegram_stuk_is(hass, huis, snel):
     assert huis.van("switch.turn_on")
 
 
+async def test_sirene_entiteiten(hass, huis, snel):
+    """Sirenes mogen ook echte siren-entiteiten zijn, naast schakelaars."""
+    for actie in ("turn_on", "turn_off"):
+        hass.services.async_register("siren", actie, huis._actie)
+    huis.zet("siren.hal", "off")
+    huis.zet(PANEEL, "armed_away")
+    await _start(hass, sirenes=["switch.sirene", "siren.hal"])
+    huis.zet(PANEEL, "triggered")
+    await _rust(hass)
+    assert huis.van("siren.turn_on")[0]["entity_id"] == ["siren.hal"]
+    assert huis.van("switch.turn_on")[0]["entity_id"] == ["switch.sirene"]
+    huis.acties.clear()
+    huis.zet(PANEEL, "disarmed")
+    await _rust(hass)
+    assert huis.van("siren.turn_off") and huis.van("switch.turn_off")
+
+
 async def test_een_ontvanger_stuk(hass, huis, snel):
     huis.stuk.add("notify.een")
     huis.zet(PANEEL, "armed_away")
@@ -316,6 +333,88 @@ async def test_aanwezigheid(hass, huis, snel):
     assert hass.states.get(PANEEL).state == "disarmed"
     # Twee ontvangers, een keer aan en een keer uit.
     assert len(huis.van("telegram_bot.send_message")) == 4
+
+
+PERSONEN = {"niemand_thuis": None, "personen": ["person.a", "person.b"]}
+
+
+async def test_personen(hass, huis, snel, freezer):
+    huis.zet("person.a", "home")
+    huis.zet("person.b", "home")
+    await _start(hass, **PERSONEN)
+    stand = lambda: hass.states.get(PANEEL).state  # noqa: E731
+    huis.zet("person.a", "not_home")
+    await _verder(hass, freezer, 600)
+    assert stand() == "disarmed"  # er is er nog een thuis
+    huis.zet("person.b", "Werk")
+    await _verder(hass, freezer, 200)
+    assert stand() == "disarmed"
+    huis.zet("person.b", "home")  # korte GPS-sprong
+    await _verder(hass, freezer, 600)
+    assert stand() == "disarmed"
+    huis.zet("person.b", "Werk")
+    await _verder(hass, freezer, 200)
+    huis.zet("person.b", "Winkel")  # andere zone, zelfde afwezigheid
+    await _verder(hass, freezer, 101)
+    assert stand() == "armed_away"
+    huis.zet("person.a", "unavailable")
+    await _verder(hass, freezer, 600)
+    assert stand() == "armed_away"
+    huis.zet("person.b", "home")
+    await _verder(hass, freezer, 0)
+    assert stand() == "disarmed"
+
+
+@pytest.mark.parametrize("onbekend", ["unknown", "unavailable", None])
+async def test_onbekende_persoon_is_niet_weg(hass, huis, snel, freezer, onbekend):
+    huis.zet("person.a", "home")
+    huis.zet("person.b", "home")
+    await _start(hass, **PERSONEN)
+    huis.zet("person.a", "not_home")
+    huis.zet("person.b", "not_home")
+    await _verder(hass, freezer, 100)
+    # Valt de locatie weg tijdens het wachten, dan begint het opnieuw.
+    if onbekend:
+        huis.zet("person.b", onbekend)
+    else:
+        hass.states.async_remove("person.b")
+    await _verder(hass, freezer, 3600)
+    assert hass.states.get(PANEEL).state == "disarmed"
+    huis.zet("person.b", "not_home")
+    await _verder(hass, freezer, 301)
+    assert hass.states.get(PANEEL).state == "armed_away"
+
+
+async def test_personen_na_herstart(hass, huis, snel, freezer):
+    """Vertrokken tijdens een herstart: alsnog aan, maar pas na de wachttijd."""
+    huis.zet("person.a", "home")
+    huis.zet("person.b", "home")
+    entry = await _start(hass, **PERSONEN)
+    await _verder(hass, freezer, 2)  # opslaan
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    huis.zet("person.a", "unknown")
+    huis.zet("person.b", "unknown")
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await _verder(hass, freezer, 600)
+    assert hass.states.get(PANEEL).state == "disarmed"
+    huis.zet("person.a", "not_home")
+    huis.zet("person.b", "not_home")
+    await _verder(hass, freezer, 200)
+    assert hass.states.get(PANEEL).state == "disarmed"
+    await _verder(hass, freezer, 101)
+    assert hass.states.get(PANEEL).state == "armed_away"
+
+
+async def test_opstaan_met_personen(hass, huis, snel, freezer):
+    huis.zet("person.a", "home")
+    huis.zet("person.b", "not_home")
+    await _ochtend(hass, freezer, huis, "05:00:00", **PERSONEN)
+    huis.zet("person.a", "not_home")  # GPS-sprong in bed
+    await _verder(hass, freezer, 10)
+    huis.zet("binary_sensor.overloop", "on")
+    huis.zet("binary_sensor.badkamer", "on")
+    await _verder(hass, freezer, 0)
+    assert hass.states.get(PANEEL).state == "disarmed"
 
 
 # ---------- opstaan ----------
@@ -609,6 +708,10 @@ async def test_eerste_keer_en_later_wijzigen(hass, huis):
         fout["flow_id"], {"paneel": PANEEL, "code": CODE}
     )
     assert stap["step_id"] == "aanwezigheid"
+    stap = await hass.config_entries.flow.async_configure(
+        stap["flow_id"], {"personen": ["person.a"], "niemand_thuis": "switch.weg"}
+    )
+    assert stap["errors"] == {"niemand_thuis": "kies_een"}
     stap = await hass.config_entries.flow.async_configure(stap["flow_id"], {})
     assert stap["step_id"] == "opstaan"
     # Zonder tweede teken mag niet.

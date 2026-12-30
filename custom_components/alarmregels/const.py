@@ -8,6 +8,8 @@ PANEEL = "paneel"
 CODE = "code"
 
 # Aanwezigheid
+PERSONEN = "personen"
+WEG_NA = "weg_na"
 NIEMAND_THUIS = "niemand_thuis"
 
 # Opstaan
@@ -56,6 +58,7 @@ KNOP_LAMPEN_UIT = "knop_lampen_uit"
 KNOP_SLOTEN = "knop_sloten"
 
 STANDAARD = {
+    WEG_NA: 5,
     OP_GRENS_1: 1,
     OP_GRENS_2: 3,
     OP_VANAF: "04:30:00",
@@ -83,6 +86,7 @@ STANDAARD = {
 
 # Alle opties waarin entiteiten staan, voor de controle op ontbrekende entiteiten.
 ENTITEIT_OPTIES = (
+    PERSONEN,
     NIEMAND_THUIS,
     OP_SENSOR,
     OP_BEVESTIGING,
