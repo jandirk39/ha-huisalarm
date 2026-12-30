@@ -31,6 +31,11 @@ from homeassistant.helpers.trigger import (
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    AAN_GEDRAG,
+    AAN_HELDER,
+    AAN_KLEUR,
+    AAN_LABELS,
+    AAN_LAMPEN,
     CODE,
     DOMAIN,
     ENTITEIT_OPTIES,
@@ -48,11 +53,9 @@ from .const import (
     KNOP_NEE,
     KNOP_SLOTEN,
     KNOPPEN,
-    LAMP_GEDRAG,
     LAMP_HELDER,
     LAMP_KLEUR,
-    LAMP_KNIPPER,
-    LAMP_WIT,
+    LAMP_VAST,
     LAMPEN,
     LAMPLABELS,
     MELD_OPSTAAN,
@@ -647,56 +650,84 @@ class Regels:
         while True:
             await self._sirene_keer()
 
-    def _lampdoel(self) -> dict[str, Any]:
+    def _lampdoel(self, lampen: str, labels: str) -> dict[str, Any]:
         doel = {}
-        if self.optie.get(LAMPEN):
-            doel["entity_id"] = self.optie[LAMPEN]
-        if self.optie.get(LAMPLABELS):
-            doel["label_id"] = self.optie[LAMPLABELS]
+        if self.optie.get(lampen):
+            doel["entity_id"] = self.optie[lampen]
+        if self.optie.get(labels):
+            doel["label_id"] = self.optie[labels]
         return doel
 
     @callback
-    def _lees_lampen(self) -> dict[str, dict[str, Any]]:
-        """Leg vast hoe elke lamp er nu bij staat. Van een groep elk lid apart."""
-        if not (doel := self._lampdoel()):
-            return {}
+    def _losse_lampen(self, doel: dict[str, Any]) -> set[str]:
+        """Geef elke lamp van een keuze. Van een groep elk lid apart."""
+        if not doel:
+            return set()
         gekozen = async_extract_referenced_entity_ids(self.hass, TargetSelection(doel))
         wachtrij = list(gekozen.referenced | gekozen.indirectly_referenced)
         gezien: set[str] = set()
-        voor: dict[str, dict[str, Any]] = {}
+        los: set[str] = set()
         while wachtrij:
             lamp = wachtrij.pop()
             if lamp in gezien or not lamp.startswith("light."):
                 continue
             gezien.add(lamp)
-            state = self.hass.states.get(lamp)
-            if state is None:
+            if (state := self.hass.states.get(lamp)) is None:
                 continue
             leden = state.attributes.get("entity_id")
             if isinstance(leden, (list, tuple, set, frozenset)) and leden:
                 wachtrij.extend(leden)
-                continue
+            else:
+                los.add(lamp)
+        return los
+
+    @callback
+    def _lees_lampen(self) -> dict[str, dict[str, Any]]:
+        """Leg vast hoe elke lamp er nu bij staat."""
+        voor: dict[str, dict[str, Any]] = {}
+        for lamp in self._losse_lampen(
+            self._lampdoel(LAMPEN, LAMPLABELS)
+        ) | self._losse_lampen(self._lampdoel(AAN_LAMPEN, AAN_LABELS)):
+            state = self.hass.states.get(lamp)
             # Onbereikbaar: de stand is onbekend, dus straks uit.
             voor[lamp] = _lampstand(state) if state.state == "on" else {"aan": False}
         return voor
 
     async def _lampen_alarm(self) -> None:
-        """Laat de lampen knipperen of aan gaan zolang het alarm afgaat."""
-        if not (doel := self._lampdoel()):
-            return
+        """Laat lampen knipperen en andere aan gaan zolang het alarm afgaat."""
         if self._lampen_voor:
             # Eerst bewaren, zodat ook een herstart de lampen kan terugzetten.
             try:
                 await self._store.async_save(self._data())
             except Exception:  # noqa: BLE001
                 _LOGGER.warning("Stand van de lampen kon niet worden bewaard")
-        gedrag = self.optie[LAMP_GEDRAG]
-        aan = {**doel, "brightness_pct": self.optie[LAMP_HELDER], "transition": 0}
-        if gedrag != LAMP_WIT:
-            aan["rgb_color"] = list(self.optie[LAMP_KLEUR])
-        if gedrag != LAMP_KNIPPER:
-            await self._doe("light", "turn_on", aan, "Lampen gaan aan")
+        await asyncio.gather(self._lampen_aan(), self._lampen_knipperen())
+
+    async def _lampen_aan(self) -> None:
+        """Zet de tweede groep aan. Wat al knippert, doet hier niet mee."""
+        lampen = self._losse_lampen(
+            self._lampdoel(AAN_LAMPEN, AAN_LABELS)
+        ) - self._losse_lampen(self._lampdoel(LAMPEN, LAMPLABELS))
+        if not lampen:
             return
+        aan = {
+            "entity_id": sorted(lampen),
+            "brightness_pct": self.optie[AAN_HELDER],
+            "transition": 0,
+        }
+        if self.optie[AAN_GEDRAG] == LAMP_VAST:
+            aan["rgb_color"] = list(self.optie[AAN_KLEUR])
+        await self._doe("light", "turn_on", aan, "Lampen gaan aan")
+
+    async def _lampen_knipperen(self) -> None:
+        if not (doel := self._lampdoel(LAMPEN, LAMPLABELS)):
+            return
+        aan = {
+            **doel,
+            "brightness_pct": self.optie[LAMP_HELDER],
+            "rgb_color": list(self.optie[LAMP_KLEUR]),
+            "transition": 0,
+        }
         self._log("Lampen knipperen")
         while True:
             await self._doe("light", "turn_on", aan)

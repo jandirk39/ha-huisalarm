@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "1 of 10 · Your alarm",
+        "title": "1 of 11 · Your alarm",
         "description": "Choose the alarm you already have in Home Assistant, for example from Alarmo. This integration arms and disarms it for you.",
         "data": {
           "paneel": "Alarm panel",
@@ -15,7 +15,7 @@
         }
       },
       "aanwezigheid": {
-        "title": "2 of 10 · Away and home",
+        "title": "2 of 11 · Away and home",
         "description": "Arms the alarm when everyone has left and disarms it when someone comes home. Choose nothing to skip this.",
         "data": {
           "personen": "People who live here",
@@ -29,7 +29,7 @@
         }
       },
       "opstaan": {
-        "title": "3 of 10 · Getting up",
+        "title": "3 of 11 · Getting up",
         "description": "Disarms the night alarm when you get up. This takes two signs: first motion near the bedrooms, then motion somewhere else. Choose nothing to skip this.",
         "data": {
           "op_sensor": "Motion sensor near the bedrooms",
@@ -47,7 +47,7 @@
         }
       },
       "opstaan_toilet": {
-        "title": "4 of 10 · Getting up: recognise toilet visits",
+        "title": "4 of 11 · Getting up: recognise toilet visits",
         "description": "You can skip this. With a sensor in the toilet, one sign is enough later in the morning: motion near the bedrooms then disarms the alarm, except when you only go to the toilet.",
         "data": {
           "op_toilet": "Motion sensor in the toilet near the bedrooms",
@@ -61,7 +61,7 @@
         }
       },
       "opstaan_meting": {
-        "title": "5 of 10 · Getting up: measurements",
+        "title": "5 of 11 · Getting up: measurements",
         "description": "You can skip this. A measurement can also be the second sign. For example: bathroom humidity rises because someone showers. Only works if you chose a sensor at Getting up.",
         "data": {
           "op_waarde_1": "Measurement 1",
@@ -77,7 +77,7 @@
         }
       },
       "sirenes": {
-        "title": "6 of 10 · Alarm goes off: sirens",
+        "title": "6 of 11 · Alarm goes off: sirens",
         "description": "A few times loud first, then a few times soft. If the alarm stays on, the sirens continue softly later until you disarm it. No siren? Leave the choice empty.",
         "data": {
           "sirenes": "Sirens",
@@ -99,12 +99,11 @@
         }
       },
       "lampen": {
-        "title": "7 of 10 · Alarm goes off: lights",
-        "description": "Choose which lights take part and what they do while the alarm is going off. When you disarm, they return to how they were before the alarm. Choose nothing and the lights do nothing.",
+        "title": "7 of 11 · Alarm goes off: lights that flash",
+        "description": "Choose which lights flash while the alarm is going off. Choose lights that should only turn on in the next screen. When you disarm, they return to how they were before the alarm. Choose nothing and no lights flash.",
         "data": {
-          "lampen": "Lights that take part",
+          "lampen": "Lights that flash",
           "lamplabels": "Or: all lights with this label",
-          "lamp_gedrag": "What the lights do",
           "lamp_kleur": "Colour",
           "lamp_helder": "Brightness",
           "knipper": "Flash speed"
@@ -116,8 +115,24 @@
           "knipper": "How long the lights are on each time, and then off for just as long."
         }
       },
+      "lampen_aan": {
+        "title": "8 of 11 · Alarm goes off: lights that turn on",
+        "description": "Choose which lights turn on and stay on while the alarm is going off. These also return to how they were when you disarm. You can skip this.",
+        "data": {
+          "aan_lampen": "Lights that turn on",
+          "aan_labels": "Or: all lights with this label",
+          "aan_gedrag": "With or without colour",
+          "aan_kleur": "Colour",
+          "aan_helder": "Brightness"
+        },
+        "data_description": {
+          "aan_lampen": "Can stay empty if you choose a label below. A light that you also chose to flash will flash.",
+          "aan_labels": "Can stay empty. The label may also contain lights that flash.",
+          "aan_kleur": "Only used if you want a colour above."
+        }
+      },
       "berichten": {
-        "title": "8 of 10 · Messages",
+        "title": "9 of 11 · Messages",
         "description": "Sends messages to phones, Telegram or other recipients. Choose nobody and no messages are sent.",
         "data": {
           "ontvangers": "Who gets the messages",
@@ -131,7 +146,7 @@
         }
       },
       "teksten": {
-        "title": "9 of 10 · Message texts",
+        "title": "10 of 11 · Message texts",
         "description": "Everything is already filled in, so you can skip this screen. Change what you like. If you clear a field, the default text applies again. Fill-in words: [time], [sensor] (what set off the alarm), [mode] (Home, Away or Night) and [person] (who came home). If something is unknown, that line is left out.",
         "data": {
           "titel": "Title above every message",
@@ -146,6 +161,7 @@
           "tekst_opstaan": "Getting up disarmed the alarm"
         },
         "data_description": {
+          "titel": "Appears above every message, also when the alarm is only armed. So choose something general, such as Alarm.",
           "tekst_af": "You can use [time] and [sensor]. Not every alarm reports the sensor; Alarmo does.",
           "tekst_vraag": "Only in Telegram.",
           "tekst_ja": "Only in Telegram.",
@@ -158,7 +174,7 @@
         }
       },
       "schakelaar": {
-        "title": "10 of 10 · Bedside button",
+        "title": "11 of 11 · Bedside button",
         "description": "Press once: light on or off. Twice: light on dimmed. Hold: arm for the night, lights off and doors locked; if the alarm is already on, it is disarmed. No button? Leave everything empty.",
         "data": {
           "knoppen": "Button through Zigbee2MQTT",
@@ -198,7 +214,8 @@
           "opstaan_toilet": "Getting up: recognise toilet visits",
           "opstaan_meting": "Getting up: measurements",
           "sirenes": "Alarm goes off: sirens",
-          "lampen": "Alarm goes off: lights",
+          "lampen": "Alarm goes off: lights that flash",
+          "lampen_aan": "Alarm goes off: lights that turn on",
           "berichten": "Messages",
           "teksten": "Message texts",
           "schakelaar": "Bedside button"
@@ -302,12 +319,11 @@
         }
       },
       "lampen": {
-        "title": "Alarm goes off: lights",
-        "description": "Choose which lights take part and what they do while the alarm is going off. When you disarm, they return to how they were before the alarm. Choose nothing and the lights do nothing.",
+        "title": "Alarm goes off: lights that flash",
+        "description": "Choose which lights flash while the alarm is going off. Choose lights that should only turn on in the next screen. When you disarm, they return to how they were before the alarm. Choose nothing and no lights flash.",
         "data": {
-          "lampen": "Lights that take part",
+          "lampen": "Lights that flash",
           "lamplabels": "Or: all lights with this label",
-          "lamp_gedrag": "What the lights do",
           "lamp_kleur": "Colour",
           "lamp_helder": "Brightness",
           "knipper": "Flash speed"
@@ -317,6 +333,22 @@
           "lamplabels": "Can stay empty. Handy if you gave your alarm lights a label in Home Assistant.",
           "lamp_kleur": "Lights without colour take part in their normal light.",
           "knipper": "How long the lights are on each time, and then off for just as long."
+        }
+      },
+      "lampen_aan": {
+        "title": "Alarm goes off: lights that turn on",
+        "description": "Choose which lights turn on and stay on while the alarm is going off. These also return to how they were when you disarm. You can skip this.",
+        "data": {
+          "aan_lampen": "Lights that turn on",
+          "aan_labels": "Or: all lights with this label",
+          "aan_gedrag": "With or without colour",
+          "aan_kleur": "Colour",
+          "aan_helder": "Brightness"
+        },
+        "data_description": {
+          "aan_lampen": "Can stay empty if you choose a label below. A light that you also chose to flash will flash.",
+          "aan_labels": "Can stay empty. The label may also contain lights that flash.",
+          "aan_kleur": "Only used if you want a colour above."
         }
       },
       "berichten": {
@@ -349,6 +381,7 @@
           "tekst_opstaan": "Getting up disarmed the alarm"
         },
         "data_description": {
+          "titel": "Appears above every message, also when the alarm is only armed. So choose something general, such as Alarm.",
           "tekst_af": "You can use [time] and [sensor]. Not every alarm reports the sensor; Alarmo does.",
           "tekst_vraag": "Only in Telegram.",
           "tekst_ja": "Only in Telegram.",
@@ -424,11 +457,10 @@
         "armed_night": "Night"
       }
     },
-    "lamp_gedrag": {
+    "aan_gedrag": {
       "options": {
-        "knipperen": "Flash in the chosen colour",
-        "vast": "Stay on in the chosen colour",
-        "alleen_aan": "Only on, without colour"
+        "alleen_aan": "Without colour",
+        "vast": "In the chosen colour"
       }
     }
   }

@@ -19,7 +19,7 @@ from homeassistant.components.light import (
 from homeassistant.components.telegram_bot import services as tg
 from homeassistant.core import SupportsResponse
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import config_validation as cv, device_registry as dr, entity_registry as er, issue_registry as ir
+from homeassistant.helpers import config_validation as cv, device_registry as dr, entity_registry as er, issue_registry as ir, label_registry as lr
 from homeassistant.setup import async_setup_component
 
 DOMEIN = "alarm_autopilot"
@@ -280,13 +280,19 @@ TERUG = {
 
 @pytest.mark.parametrize("gedrag", ["knipperen", "vast", "alleen_aan"])
 async def test_lampen_gedrag_en_terug(hass, huis, snel, gedrag):
+    """Ook de instellingen van 0.3.0, die eerst worden overgezet."""
     extra = await _lampen(hass, huis)
     huis.zet(PANEEL, "armed_away")
     entry = await _start(hass, **extra, lamp_gedrag=gedrag, lamp_kleur=[0, 0, 255])
+    assert "lamp_gedrag" not in entry.options
     huis.zet(PANEEL, "triggered")
     await _rust(hass)
     aan = huis.van("light.turn_on")
-    assert aan[0]["entity_id"] == extra["lampen"]
+    assert aan[0]["entity_id"] == (
+        extra["lampen"]
+        if gedrag == "knipperen"
+        else ["light.a", "light.b", "light.c", "light.d"]
+    )
     if gedrag == "alleen_aan":
         assert "rgb_color" not in aan[0]
     else:
@@ -315,6 +321,70 @@ async def test_lampen_gedrag_en_terug(hass, huis, snel, gedrag):
         assert naam == "light.turn_on"
         assert {k: v for k, v in data.items() if k not in ("entity_id", "transition")} == licht
     assert entry.runtime_data._lampen_voor == {}
+
+
+async def test_twee_lampgroepen(hass, huis, snel):
+    """Een groep knippert, de andere gaat aan. Dubbel gekozen lampen knipperen."""
+    await _lampen(hass, huis)
+    hass.states.async_set("light.e", "off")
+    huis.zet(PANEEL, "armed_away")
+    leden = hass.states.get("light.groep").attributes["entity_id"]
+    entry = await _start(
+        hass, lampen=["light.groep"], aan_lampen=["light.a", "light.d", "light.e", *leden]
+    )
+    huis.zet(PANEEL, "triggered")
+    await _rust(hass)
+    los = sorted({"light.a", "light.d", "light.e"} - set(leden))
+    aan = huis.van("light.turn_on")
+    vast = [d for d in aan if d["entity_id"] == los]
+    knipper = [d for d in aan if d["entity_id"] == ["light.groep"]]
+    assert len(vast) == 1 and "rgb_color" not in vast[0]
+    assert len(knipper) > 2 and tuple(knipper[0]["rgb_color"]) == (255, 0, 0)
+    assert len(vast) + len(knipper) == len(aan)
+    assert all(d["entity_id"] == ["light.groep"] for d in huis.van("light.turn_off"))
+    assert set(entry.runtime_data._lampen_voor) == {*los, *leden}
+    huis.acties.clear()
+    huis.zet(PANEEL, "disarmed")
+    await _rust(hass)
+    uit = {lamp for d in huis.van("light.turn_off") for lamp in d["entity_id"]}
+    assert "light.e" in uit
+    assert entry.runtime_data._lampen_voor == {}
+
+
+async def test_labels_van_beide_groepen(hass, huis, snel):
+    """Een label met alle lampen naast een label met alleen de kleurlampen."""
+    for label in ("alle", "kleur"):
+        lr.async_get(hass).async_create(label)
+    lampen = er.async_get(hass)
+    for naam, labels in (("x", {"alle", "kleur"}), ("y", {"alle"})):
+        lamp = lampen.async_get_or_create(
+            "light", "test", naam, suggested_object_id=naam
+        )
+        lampen.async_update_entity(lamp.entity_id, labels=labels)
+        hass.states.async_set(lamp.entity_id, "off")
+    huis.zet(PANEEL, "armed_away")
+    await _start(
+        hass,
+        lampen=[],
+        lamplabels=["kleur"],
+        aan_labels=["alle"],
+        aan_gedrag="vast",
+        aan_kleur=[0, 255, 0],
+    )
+    huis.zet(PANEEL, "triggered")
+    await _rust(hass)
+    vast = [d for d in huis.van("light.turn_on") if "entity_id" in d]
+    assert [d["entity_id"] for d in vast] == [["light.y"]]
+    assert tuple(vast[0]["rgb_color"]) == (0, 255, 0)
+    assert len([d for d in huis.van("light.turn_on") if "label_id" in d]) > 2
+
+
+async def test_overzetten_houdt_keuzes(hass, huis, snel):
+    """Bijwerken van 0.3.0 laat alle andere keuzes staan."""
+    oud = {**OPTIES, "lampen": [], "lamplabels": ["kleur"], "lamp_helder": 80}
+    entry = await _start(hass, **oud, lamp_gedrag="knipperen")
+    assert dict(entry.options) == oud
+    assert entry.minor_version == 2
 
 
 async def test_lampen_terug_na_herstart(hass, huis, snel, hass_storage):
@@ -836,6 +906,7 @@ async def test_eerste_keer_en_later_wijzigen(hass, huis):
         "opstaan_meting",
         "sirenes",
         "lampen",
+        "lampen_aan",
         "berichten",
         "teksten",
         "schakelaar",

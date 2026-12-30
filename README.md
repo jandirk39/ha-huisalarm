@@ -8,7 +8,7 @@ Arms and disarms the alarm you already have, for example Alarmo, and takes care 
 |---|---|
 | Away and home | Arms when all chosen people have left and disarms as soon as one comes home. |
 | Getting up | Disarms the night alarm when someone gets up. |
-| Alarm goes off | Sirens sound loud first, then soft. Lights flash in a colour you choose, or just turn on. After disarming, the lights return to how they were. |
+| Alarm goes off | Sirens sound loud first, then soft. Some lights flash in a colour you choose, others just turn on. After disarming, the lights return to how they were. |
 | Messages | To phones, Telegram or other recipients, with your own texts. In Telegram with buttons to disarm. |
 | Bedside button | Press once: light. Twice: dimmed. Hold: arm for the night, lights off and doors locked, or disarm. |
 

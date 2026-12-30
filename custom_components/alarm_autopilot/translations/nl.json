@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "1 van 10 · Je alarm",
+        "title": "1 van 11 · Je alarm",
         "description": "Kies het alarm dat je al in Home Assistant hebt, bijvoorbeeld van Alarmo. Deze integratie zet dat vanzelf aan en uit.",
         "data": {
           "paneel": "Alarmpaneel",
@@ -15,7 +15,7 @@
         }
       },
       "aanwezigheid": {
-        "title": "2 van 10 · Weg en thuis",
+        "title": "2 van 11 · Weg en thuis",
         "description": "Zet het alarm vanzelf aan als iedereen weg is, en uit als er iemand thuiskomt. Niets kiezen? Dan gebeurt dit niet.",
         "data": {
           "personen": "Personen die hier wonen",
@@ -29,7 +29,7 @@
         }
       },
       "opstaan": {
-        "title": "3 van 10 · Opstaan",
+        "title": "3 van 11 · Opstaan",
         "description": "Zet het nachtalarm uit als je opstaat. Daarvoor zijn twee tekens nodig: eerst beweging bij de slaapkamers, daarna beweging op een andere plek. Niets kiezen? Dan gebeurt dit niet.",
         "data": {
           "op_sensor": "Bewegingssensor bij de slaapkamers",
@@ -47,7 +47,7 @@
         }
       },
       "opstaan_toilet": {
-        "title": "4 van 10 · Opstaan: toiletbezoek herkennen",
+        "title": "4 van 11 · Opstaan: toiletbezoek herkennen",
         "description": "Mag je overslaan. Met een sensor in het toilet is later in de ochtend één teken genoeg: beweging bij de slaapkamers zet het alarm dan uit, behalve als je alleen naar het toilet gaat.",
         "data": {
           "op_toilet": "Bewegingssensor in het toilet bij de slaapkamers",
@@ -61,7 +61,7 @@
         }
       },
       "opstaan_meting": {
-        "title": "5 van 10 · Opstaan: metingen",
+        "title": "5 van 11 · Opstaan: metingen",
         "description": "Mag je overslaan. Een meting kan ook het tweede teken zijn. Bijvoorbeeld: de vochtigheid in de badkamer stijgt omdat er iemand doucht. Werkt alleen als je bij Opstaan een sensor koos.",
         "data": {
           "op_waarde_1": "Meting 1",
@@ -77,7 +77,7 @@
         }
       },
       "sirenes": {
-        "title": "6 van 10 · Alarm gaat af: sirenes",
+        "title": "6 van 11 · Alarm gaat af: sirenes",
         "description": "Eerst een paar keer hard, dan een paar keer zacht. Blijft het alarm aan, dan gaan de sirenes later zacht verder tot je het uitzet. Geen sirene? Laat de keuze leeg.",
         "data": {
           "sirenes": "Sirenes",
@@ -99,12 +99,11 @@
         }
       },
       "lampen": {
-        "title": "7 van 10 · Alarm gaat af: lampen",
-        "description": "Kies welke lampen meedoen en wat ze doen zolang het alarm afgaat. Zet je het alarm uit, dan gaan ze vanzelf terug naar hoe ze voor het alarm waren. Niets kiezen? Dan doen de lampen niets.",
+        "title": "7 van 11 · Alarm gaat af: lampen die knipperen",
+        "description": "Kies welke lampen knipperen zolang het alarm afgaat. Lampen die alleen aan moeten, kies je op het volgende scherm. Zet je het alarm uit, dan gaan ze vanzelf terug naar hoe ze voor het alarm waren. Niets kiezen? Dan knippert er niets.",
         "data": {
-          "lampen": "Lampen die meedoen",
+          "lampen": "Lampen die knipperen",
           "lamplabels": "Of: alle lampen met dit label",
-          "lamp_gedrag": "Wat doen de lampen",
           "lamp_kleur": "Kleur",
           "lamp_helder": "Helderheid",
           "knipper": "Knippertempo"
@@ -116,8 +115,24 @@
           "knipper": "Zo lang zijn de lampen steeds aan, en daarna even lang uit."
         }
       },
+      "lampen_aan": {
+        "title": "8 van 11 · Alarm gaat af: lampen die aan gaan",
+        "description": "Kies welke lampen aan gaan en aan blijven zolang het alarm afgaat. Ook deze gaan na het uitzetten terug naar hoe ze waren. Mag je overslaan.",
+        "data": {
+          "aan_lampen": "Lampen die aan gaan",
+          "aan_labels": "Of: alle lampen met dit label",
+          "aan_gedrag": "Met of zonder kleur",
+          "aan_kleur": "Kleur",
+          "aan_helder": "Helderheid"
+        },
+        "data_description": {
+          "aan_lampen": "Mag leeg als je hieronder een label kiest. Een lamp die ook bij knipperen is gekozen, knippert.",
+          "aan_labels": "Mag leeg. Mag ook een label zijn waar knipperende lampen in zitten.",
+          "aan_kleur": "Telt alleen als je hierboven een kleur wilt."
+        }
+      },
       "berichten": {
-        "title": "8 van 10 · Berichten",
+        "title": "9 van 11 · Berichten",
         "description": "Stuurt berichten naar telefoons, Telegram of andere ontvangers. Niemand kiezen? Dan komen er geen berichten.",
         "data": {
           "ontvangers": "Wie krijgt de berichten",
@@ -131,7 +146,7 @@
         }
       },
       "teksten": {
-        "title": "9 van 10 · Teksten van de berichten",
+        "title": "10 van 11 · Teksten van de berichten",
         "description": "Alles staat al ingevuld, dus je kunt dit scherm overslaan. Pas aan wat je wilt. Maak je een veld leeg, dan geldt weer de standaardtekst. Invulwoorden: [tijd], [sensor] (wat het alarm liet afgaan), [stand] (Thuis, Weg of Nacht) en [persoon] (wie er thuiskwam). Is iets niet bekend, dan valt die regel weg.",
         "data": {
           "titel": "Titel boven elk bericht",
@@ -146,6 +161,7 @@
           "tekst_opstaan": "Opstaan zette het alarm uit"
         },
         "data_description": {
+          "titel": "Staat boven alle berichten, ook als het alarm alleen wordt aangezet. Kies dus iets algemeens, zoals Alarm.",
           "tekst_af": "Je kunt [tijd] en [sensor] gebruiken. Niet elk alarm geeft de sensor door; Alarmo wel.",
           "tekst_vraag": "Alleen in Telegram.",
           "tekst_ja": "Alleen in Telegram.",
@@ -158,7 +174,7 @@
         }
       },
       "schakelaar": {
-        "title": "10 van 10 · Knop bij het bed",
+        "title": "11 van 11 · Knop bij het bed",
         "description": "Eén keer drukken: lamp aan of uit. Twee keer: lamp gedimd aan. Lang indrukken: alarm aan voor de nacht, lampen uit en deuren op slot; staat het alarm al aan, dan gaat het uit. Geen knop? Laat alles leeg.",
         "data": {
           "knoppen": "Knop via Zigbee2MQTT",
@@ -198,7 +214,8 @@
           "opstaan_toilet": "Opstaan: toiletbezoek herkennen",
           "opstaan_meting": "Opstaan: metingen",
           "sirenes": "Alarm gaat af: sirenes",
-          "lampen": "Alarm gaat af: lampen",
+          "lampen": "Alarm gaat af: lampen die knipperen",
+          "lampen_aan": "Alarm gaat af: lampen die aan gaan",
           "berichten": "Berichten",
           "teksten": "Teksten van de berichten",
           "schakelaar": "Knop bij het bed"
@@ -302,12 +319,11 @@
         }
       },
       "lampen": {
-        "title": "Alarm gaat af: lampen",
-        "description": "Kies welke lampen meedoen en wat ze doen zolang het alarm afgaat. Zet je het alarm uit, dan gaan ze vanzelf terug naar hoe ze voor het alarm waren. Niets kiezen? Dan doen de lampen niets.",
+        "title": "Alarm gaat af: lampen die knipperen",
+        "description": "Kies welke lampen knipperen zolang het alarm afgaat. Lampen die alleen aan moeten, kies je op het volgende scherm. Zet je het alarm uit, dan gaan ze vanzelf terug naar hoe ze voor het alarm waren. Niets kiezen? Dan knippert er niets.",
         "data": {
-          "lampen": "Lampen die meedoen",
+          "lampen": "Lampen die knipperen",
           "lamplabels": "Of: alle lampen met dit label",
-          "lamp_gedrag": "Wat doen de lampen",
           "lamp_kleur": "Kleur",
           "lamp_helder": "Helderheid",
           "knipper": "Knippertempo"
@@ -317,6 +333,22 @@
           "lamplabels": "Mag leeg. Handig als je zelf in Home Assistant een label op je alarmlampen hebt gezet.",
           "lamp_kleur": "Lampen zonder kleur doen mee in hun gewone licht.",
           "knipper": "Zo lang zijn de lampen steeds aan, en daarna even lang uit."
+        }
+      },
+      "lampen_aan": {
+        "title": "Alarm gaat af: lampen die aan gaan",
+        "description": "Kies welke lampen aan gaan en aan blijven zolang het alarm afgaat. Ook deze gaan na het uitzetten terug naar hoe ze waren. Mag je overslaan.",
+        "data": {
+          "aan_lampen": "Lampen die aan gaan",
+          "aan_labels": "Of: alle lampen met dit label",
+          "aan_gedrag": "Met of zonder kleur",
+          "aan_kleur": "Kleur",
+          "aan_helder": "Helderheid"
+        },
+        "data_description": {
+          "aan_lampen": "Mag leeg als je hieronder een label kiest. Een lamp die ook bij knipperen is gekozen, knippert.",
+          "aan_labels": "Mag leeg. Mag ook een label zijn waar knipperende lampen in zitten.",
+          "aan_kleur": "Telt alleen als je hierboven een kleur wilt."
         }
       },
       "berichten": {
@@ -349,6 +381,7 @@
           "tekst_opstaan": "Opstaan zette het alarm uit"
         },
         "data_description": {
+          "titel": "Staat boven alle berichten, ook als het alarm alleen wordt aangezet. Kies dus iets algemeens, zoals Alarm.",
           "tekst_af": "Je kunt [tijd] en [sensor] gebruiken. Niet elk alarm geeft de sensor door; Alarmo wel.",
           "tekst_vraag": "Alleen in Telegram.",
           "tekst_ja": "Alleen in Telegram.",
@@ -424,11 +457,10 @@
         "armed_night": "Nacht"
       }
     },
-    "lamp_gedrag": {
+    "aan_gedrag": {
       "options": {
-        "knipperen": "Knipperen in de gekozen kleur",
-        "vast": "Blijven aan in de gekozen kleur",
-        "alleen_aan": "Alleen aan, zonder kleur"
+        "alleen_aan": "Zonder kleur",
+        "vast": "In de gekozen kleur"
       }
     }
   }

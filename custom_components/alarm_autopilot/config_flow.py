@@ -59,6 +59,19 @@ CODE_VELD = s.TextSelector(s.TextSelectorConfig(type=s.TextSelectorType.PASSWORD
 
 BEWEGING = ["motion", "occupancy", "presence"]
 OPENING = ["door", "window", "opening"]
+# Een deurbelgong kan niet uit en maakt geen alarmgeluid, dus die staat er niet bij.
+SIRENE = s.EntitySelector(
+    s.EntitySelectorConfig(
+        filter=[
+            {
+                "domain": "siren",
+                "supported_features": ["siren.SirenEntityFeature.TURN_OFF"],
+            },
+            {"domain": "switch"},
+        ],
+        multiple=True,
+    )
+)
 BEWEEGSENSOR = _entiteit("binary_sensor", True, device_class=BEWEGING)
 
 # Per scherm de velden. Wat in STANDAARD staat is verplicht en vooraf ingevuld,
@@ -90,7 +103,7 @@ ONDERDELEN: dict[str, dict[str, Any]] = {
         c.OP_GRENS_2: _getal(-1000, 100000, 0.1),
     },
     "sirenes": {
-        c.SIRENES: _entiteit(["siren", "switch"], True),
+        c.SIRENES: SIRENE,
         c.VOLUMES: _entiteit("select", True),
         c.VOLUME_HARD: VOLUME,
         c.KEER_HARD: _getal(0, 50, 1, "×"),
@@ -103,16 +116,22 @@ ONDERDELEN: dict[str, dict[str, Any]] = {
     "lampen": {
         c.LAMPEN: _entiteit("light", True),
         c.LAMPLABELS: s.LabelSelector(s.LabelSelectorConfig(multiple=True)),
-        c.LAMP_GEDRAG: s.SelectSelector(
-            s.SelectSelectorConfig(
-                options=[c.LAMP_KNIPPER, c.LAMP_VAST, c.LAMP_WIT],
-                translation_key=c.LAMP_GEDRAG,
-                mode=s.SelectSelectorMode.LIST,
-            )
-        ),
         c.LAMP_KLEUR: s.ColorRGBSelector(),
         c.LAMP_HELDER: _getal(1, 100, 1, "%"),
         c.KNIPPER: _getal(0.3, 10, 0.1, "s"),
+    },
+    "lampen_aan": {
+        c.AAN_LAMPEN: _entiteit("light", True),
+        c.AAN_LABELS: s.LabelSelector(s.LabelSelectorConfig(multiple=True)),
+        c.AAN_GEDRAG: s.SelectSelector(
+            s.SelectSelectorConfig(
+                options=[c.LAMP_WIT, c.LAMP_VAST],
+                translation_key=c.AAN_GEDRAG,
+                mode=s.SelectSelectorMode.LIST,
+            )
+        ),
+        c.AAN_KLEUR: s.ColorRGBSelector(),
+        c.AAN_HELDER: _getal(1, 100, 1, "%"),
     },
     "berichten": {
         c.ONTVANGERS: _entiteit("notify", True),
@@ -206,6 +225,7 @@ class AutopilotConfigFlow(ConfigFlow, domain=c.DOMAIN):
     """Eerste keer instellen: alle onderdelen na elkaar."""
 
     VERSION = 1
+    MINOR_VERSION = 2
 
     def __init__(self) -> None:
         """Begin leeg."""
@@ -278,8 +298,12 @@ class AutopilotConfigFlow(ConfigFlow, domain=c.DOMAIN):
         return await self._stap("sirenes", user_input)
 
     async def async_step_lampen(self, user_input=None) -> ConfigFlowResult:
-        """Lampen bij alarm."""
+        """Lampen die knipperen bij alarm."""
         return await self._stap("lampen", user_input)
+
+    async def async_step_lampen_aan(self, user_input=None) -> ConfigFlowResult:
+        """Lampen die alleen aan gaan bij alarm."""
+        return await self._stap("lampen_aan", user_input)
 
     async def async_step_berichten(self, user_input=None) -> ConfigFlowResult:
         """Berichten."""
@@ -371,8 +395,12 @@ class AutopilotOptionsFlow(OptionsFlowWithReload):
         return await self._stap("sirenes", user_input)
 
     async def async_step_lampen(self, user_input=None) -> ConfigFlowResult:
-        """Lampen bij alarm."""
+        """Lampen die knipperen bij alarm."""
         return await self._stap("lampen", user_input)
+
+    async def async_step_lampen_aan(self, user_input=None) -> ConfigFlowResult:
+        """Lampen die alleen aan gaan bij alarm."""
+        return await self._stap("lampen_aan", user_input)
 
     async def async_step_berichten(self, user_input=None) -> ConfigFlowResult:
         """Berichten."""

@@ -8,7 +8,7 @@ Zet je bestaande alarm, bijvoorbeeld Alarmo, vanzelf aan en uit, en regelt wat e
 |---|---|
 | Weg en thuis | Alarm aan als alle gekozen personen weg zijn, en uit zodra er iemand thuiskomt. |
 | Opstaan | Nachtalarm uit als iemand opstaat. |
-| Alarm gaat af | Sirenes eerst hard en dan zacht, lampen knipperen in een gekozen kleur of gaan aan. Na het uitzetten gaan ze terug naar hoe ze waren. |
+| Alarm gaat af | Sirenes eerst hard en dan zacht, sommige lampen knipperen in een gekozen kleur en andere gaan alleen aan. Na het uitzetten gaan ze terug naar hoe ze waren. |
 | Berichten | Naar telefoons, Telegram of andere ontvangers. Met je eigen teksten. In Telegram met knoppen om het alarm uit te zetten. |
 | Knop bij het bed | Eén keer: lamp. Twee keer: gedimd. Lang: alarm aan voor de nacht met lampen uit en deuren op slot, of alarm uit. |
 

@@ -41,7 +41,12 @@ HERHAAL_NA = "herhaal_na"
 LAMPEN = "lampen"
 LAMPLABELS = "lamplabels"
 KNIPPER = "knipper"
-LAMP_GEDRAG = "lamp_gedrag"
+AAN_LAMPEN = "aan_lampen"
+AAN_LABELS = "aan_labels"
+AAN_GEDRAG = "aan_gedrag"
+AAN_KLEUR = "aan_kleur"
+AAN_HELDER = "aan_helder"
+LAMP_GEDRAG = "lamp_gedrag"  # alleen nog in 0.3.0, zie de migratie
 LAMP_KLEUR = "lamp_kleur"
 LAMP_HELDER = "lamp_helder"
 LAMP_KNIPPER = "knipperen"
@@ -89,9 +94,11 @@ STANDAARD = {
     SIRENE_UIT: 8,
     HERHAAL_NA: 20,
     KNIPPER: 0.5,
-    LAMP_GEDRAG: LAMP_KNIPPER,
     LAMP_KLEUR: [255, 0, 0],
     LAMP_HELDER: 100,
+    AAN_GEDRAG: LAMP_WIT,
+    AAN_KLEUR: [255, 0, 0],
+    AAN_HELDER: 100,
     MELD_STATUS: True,
     MELD_OPSTAAN: True,
     VRAAG_UITZETTEN: True,
@@ -112,6 +119,7 @@ ENTITEIT_OPTIES = (
     SIRENES,
     VOLUMES,
     LAMPEN,
+    AAN_LAMPEN,
     ONTVANGERS,
     KNOP_EVENTS,
     KNOP_LAMP,
