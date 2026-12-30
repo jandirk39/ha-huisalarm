@@ -15,7 +15,7 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
-          ignore: license
+          ignore: license description topics  # alleen nodig voor de openbare catalogus
   hassfest:
     runs-on: ubuntu-latest
     steps:
