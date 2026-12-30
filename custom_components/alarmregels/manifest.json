@@ -1,0 +1,14 @@
+{
+  "domain": "alarmregels",
+  "name": "Alarmregels",
+  "after_dependencies": ["mqtt", "telegram_bot"],
+  "codeowners": ["@jandirk39"],
+  "config_flow": true,
+  "documentation": "https://github.com/jandirk39/ha-huisalarm",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/jandirk39/ha-huisalarm/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

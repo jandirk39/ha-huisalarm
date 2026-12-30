@@ -1,0 +1,103 @@
+"""Vaste namen en standaardwaarden."""
+
+DOMAIN = "alarmregels"
+PLATFORMS = ["binary_sensor", "sensor", "switch"]
+
+# Basis (staat in entry.data)
+PANEEL = "paneel"
+CODE = "code"
+
+# Aanwezigheid
+NIEMAND_THUIS = "niemand_thuis"
+
+# Opstaan
+OP_SENSOR = "op_sensor"
+OP_BEVESTIGING = "op_bevestiging"
+OP_WAARDE_1 = "op_waarde_1"
+OP_GRENS_1 = "op_grens_1"
+OP_WAARDE_2 = "op_waarde_2"
+OP_GRENS_2 = "op_grens_2"
+OP_VANAF = "op_vanaf"
+OP_TOT = "op_tot"
+OP_WACHTTIJD = "op_wachttijd"
+OP_TOILET = "op_toilet"
+OP_SLIM_VANAF = "op_slim_vanaf"
+OP_TOILET_WACHT = "op_toilet_wacht"
+
+# Alarm gaat af
+SIRENES = "sirenes"
+VOLUMES = "volumes"
+VOLUME_HARD = "volume_hard"
+VOLUME_ZACHT = "volume_zacht"
+KEER_HARD = "keer_hard"
+KEER_ZACHT = "keer_zacht"
+SIRENE_AAN = "sirene_aan"
+SIRENE_UIT = "sirene_uit"
+HERHAAL_NA = "herhaal_na"
+LAMPEN = "lampen"
+LAMPLABELS = "lamplabels"
+KNIPPER = "knipper"
+NA_KELVIN = "na_kelvin"
+NA_HELDERHEID = "na_helderheid"
+
+# Telegram
+ONTVANGERS = "ontvangers"
+MELD_STATUS = "meld_status"
+MELD_OPSTAAN = "meld_opstaan"
+VRAAG_UITZETTEN = "vraag_uitzetten"
+
+# Schakelaar
+KNOPPEN = "knoppen"
+KNOP_LAMP = "knop_lamp"
+KNOP_KELVIN = "knop_kelvin"
+KNOP_HELDER = "knop_helder"
+KNOP_DIM = "knop_dim"
+KNOP_LAMPEN_UIT = "knop_lampen_uit"
+KNOP_SLOTEN = "knop_sloten"
+
+STANDAARD = {
+    OP_GRENS_1: 1,
+    OP_GRENS_2: 3,
+    OP_VANAF: "04:30:00",
+    OP_TOT: "13:00:00",
+    OP_WACHTTIJD: 10,
+    OP_SLIM_VANAF: "06:00:00",
+    OP_TOILET_WACHT: 12,
+    VOLUME_HARD: "max",
+    VOLUME_ZACHT: "low",
+    KEER_HARD: 3,
+    KEER_ZACHT: 3,
+    SIRENE_AAN: 10,
+    SIRENE_UIT: 8,
+    HERHAAL_NA: 20,
+    KNIPPER: 0.5,
+    NA_KELVIN: 2500,
+    NA_HELDERHEID: 60,
+    MELD_STATUS: True,
+    MELD_OPSTAAN: True,
+    VRAAG_UITZETTEN: True,
+    KNOP_KELVIN: 5555,
+    KNOP_HELDER: 100,
+    KNOP_DIM: 10,
+}
+
+# Alle opties waarin entiteiten staan, voor de controle op ontbrekende entiteiten.
+ENTITEIT_OPTIES = (
+    NIEMAND_THUIS,
+    OP_SENSOR,
+    OP_BEVESTIGING,
+    OP_WAARDE_1,
+    OP_WAARDE_2,
+    OP_TOILET,
+    SIRENES,
+    VOLUMES,
+    LAMPEN,
+    ONTVANGERS,
+    KNOP_LAMP,
+    KNOP_LAMPEN_UIT,
+    KNOP_SLOTEN,
+)
+
+# Eigen knopteksten, zodat een andere automatisering er niet op reageert.
+KNOP_JA = "/alarmregels_ja"
+KNOP_NEE = "/alarmregels_nee"

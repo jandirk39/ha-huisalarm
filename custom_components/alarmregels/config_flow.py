@@ -1,0 +1,272 @@
+"""Het configuratiemenu."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import voluptuous as vol
+
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlowWithReload,
+)
+from homeassistant.core import callback
+from homeassistant.helpers import selector as s
+
+from . import const as c
+
+
+def _entiteit(domein: str | list[str], meer: bool = False, **filter_: Any) -> Any:
+    return s.EntitySelector(
+        s.EntitySelectorConfig(
+            filter=[{"domain": domein, **filter_}], multiple=meer
+        )
+    )
+
+
+def _getal(laag: float, hoog: float, stap: float = 1, eenheid: str = "") -> Any:
+    config: dict[str, Any] = {
+        "min": laag,
+        "max": hoog,
+        "step": stap,
+        "mode": s.NumberSelectorMode.BOX,
+    }
+    if eenheid:
+        config["unit_of_measurement"] = eenheid
+    return s.NumberSelector(s.NumberSelectorConfig(**config))
+
+
+VOLUME = s.SelectSelector(
+    s.SelectSelectorConfig(
+        options=["low", "medium", "high", "max"],
+        custom_value=True,
+        mode=s.SelectSelectorMode.DROPDOWN,
+    )
+)
+CODE_VELD = s.TextSelector(s.TextSelectorConfig(type=s.TextSelectorType.PASSWORD))
+
+# Per onderdeel de velden. Wat in STANDAARD staat is verplicht en vooraf ingevuld,
+# de rest mag leeg blijven. Een leeg onderdeel doet niets.
+ONDERDELEN: dict[str, dict[str, Any]] = {
+    "aanwezigheid": {
+        c.NIEMAND_THUIS: _entiteit(["switch", "input_boolean", "binary_sensor"]),
+    },
+    "opstaan": {
+        c.OP_SENSOR: _entiteit("binary_sensor"),
+        c.OP_BEVESTIGING: _entiteit("binary_sensor", True),
+        c.OP_WAARDE_1: _entiteit(["sensor", "input_number"]),
+        c.OP_GRENS_1: _getal(-1000, 100000, 0.1),
+        c.OP_WAARDE_2: _entiteit(["sensor", "input_number"]),
+        c.OP_GRENS_2: _getal(-1000, 100000, 0.1),
+        c.OP_VANAF: s.TimeSelector(),
+        c.OP_TOT: s.TimeSelector(),
+        c.OP_WACHTTIJD: _getal(1, 120, 1, "min"),
+        c.OP_TOILET: _entiteit("binary_sensor", True),
+        c.OP_SLIM_VANAF: s.TimeSelector(),
+        c.OP_TOILET_WACHT: _getal(3, 60, 1, "s"),
+    },
+    "afgaan": {
+        c.SIRENES: _entiteit("switch", True),
+        c.VOLUMES: _entiteit("select", True),
+        c.VOLUME_HARD: VOLUME,
+        c.KEER_HARD: _getal(0, 50),
+        c.VOLUME_ZACHT: VOLUME,
+        c.KEER_ZACHT: _getal(0, 50),
+        c.SIRENE_AAN: _getal(1, 300, 1, "s"),
+        c.SIRENE_UIT: _getal(1, 300, 1, "s"),
+        c.HERHAAL_NA: _getal(1, 240, 1, "min"),
+        c.LAMPEN: _entiteit("light", True),
+        c.LAMPLABELS: s.LabelSelector(s.LabelSelectorConfig(multiple=True)),
+        c.KNIPPER: _getal(0.3, 10, 0.1, "s"),
+        c.NA_KELVIN: _getal(1500, 9000, 1, "K"),
+        c.NA_HELDERHEID: _getal(1, 100, 1, "%"),
+    },
+    "telegram": {
+        c.ONTVANGERS: _entiteit("notify", True, integration="telegram_bot"),
+        c.VRAAG_UITZETTEN: s.BooleanSelector(),
+        c.MELD_STATUS: s.BooleanSelector(),
+        c.MELD_OPSTAAN: s.BooleanSelector(),
+    },
+    "schakelaar": {
+        c.KNOPPEN: s.DeviceSelector(
+            s.DeviceSelectorConfig(filter=[{"integration": "mqtt"}], multiple=True)
+        ),
+        c.KNOP_LAMP: _entiteit("light", True),
+        c.KNOP_KELVIN: _getal(1500, 9000, 1, "K"),
+        c.KNOP_HELDER: _getal(1, 100, 1, "%"),
+        c.KNOP_DIM: _getal(1, 100, 1, "%"),
+        c.KNOP_LAMPEN_UIT: _entiteit("light", True),
+        c.KNOP_SLOTEN: _entiteit("lock", True),
+    },
+}
+VOLGORDE = list(ONDERDELEN)
+
+
+def _schema(onderdeel: str, huidig: dict[str, Any]) -> vol.Schema:
+    velden = {}
+    for sleutel, kiezer in ONDERDELEN[onderdeel].items():
+        if sleutel in c.STANDAARD:
+            veld = vol.Required(
+                sleutel, default=huidig.get(sleutel, c.STANDAARD[sleutel])
+            )
+        else:
+            veld = vol.Optional(
+                sleutel, description={"suggested_value": huidig.get(sleutel)}
+            )
+        velden[veld] = kiezer
+    return vol.Schema(velden)
+
+
+def _fouten(onderdeel: str, invoer: dict[str, Any]) -> dict[str, str]:
+    if (
+        onderdeel == "opstaan"
+        and invoer.get(c.OP_SENSOR)
+        and not any(
+            invoer.get(k) for k in (c.OP_BEVESTIGING, c.OP_WAARDE_1, c.OP_WAARDE_2)
+        )
+    ):
+        return {c.OP_BEVESTIGING: "geen_bevestiging"}
+    if onderdeel == "schakelaar" and invoer.get(c.KNOPPEN):
+        if not invoer.get(c.KNOP_LAMP):
+            return {c.KNOP_LAMP: "geen_lamp"}
+    return {}
+
+
+class AlarmregelsConfigFlow(ConfigFlow, domain=c.DOMAIN):
+    """Eerste keer instellen: alle onderdelen na elkaar."""
+
+    VERSION = 1
+
+    def __init__(self) -> None:
+        """Begin leeg."""
+        self._basis: dict[str, Any] = {}
+        self._opties: dict[str, Any] = {}
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> AlarmregelsOptionsFlow:
+        """Menu om later iets te wijzigen."""
+        return AlarmregelsOptionsFlow()
+
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Alarmpaneel en code."""
+        if user_input is not None:
+            self._basis = user_input
+            return await self.async_step_aanwezigheid()
+        return self.async_show_form(
+            step_id="user",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(c.PANEEL): _entiteit("alarm_control_panel"),
+                    vol.Optional(c.CODE): CODE_VELD,
+                }
+            ),
+        )
+
+    async def _stap(
+        self, onderdeel: str, invoer: dict[str, Any] | None
+    ) -> ConfigFlowResult:
+        fouten = _fouten(onderdeel, invoer) if invoer is not None else {}
+        if invoer is None or fouten:
+            return self.async_show_form(
+                step_id=onderdeel,
+                data_schema=_schema(onderdeel, invoer or {}),
+                errors=fouten,
+                last_step=onderdeel == VOLGORDE[-1],
+            )
+        self._opties.update(invoer)
+        volgende = VOLGORDE.index(onderdeel) + 1
+        if volgende < len(VOLGORDE):
+            return await self._stap(VOLGORDE[volgende], None)
+        return self.async_create_entry(
+            title="Alarmregels", data=self._basis, options=self._opties
+        )
+
+    async def async_step_aanwezigheid(self, user_input=None) -> ConfigFlowResult:
+        """Wie is er thuis."""
+        return await self._stap("aanwezigheid", user_input)
+
+    async def async_step_opstaan(self, user_input=None) -> ConfigFlowResult:
+        """Uit bij opstaan."""
+        return await self._stap("opstaan", user_input)
+
+    async def async_step_afgaan(self, user_input=None) -> ConfigFlowResult:
+        """Sirenes en lampen."""
+        return await self._stap("afgaan", user_input)
+
+    async def async_step_telegram(self, user_input=None) -> ConfigFlowResult:
+        """Berichten."""
+        return await self._stap("telegram", user_input)
+
+    async def async_step_schakelaar(self, user_input=None) -> ConfigFlowResult:
+        """Schakelaar bij het bed."""
+        return await self._stap("schakelaar", user_input)
+
+
+class AlarmregelsOptionsFlow(OptionsFlowWithReload):
+    """Later wijzigen: kies één onderdeel uit een menu."""
+
+    async def async_step_init(self, user_input=None) -> ConfigFlowResult:
+        """Toon het menu."""
+        return self.async_show_menu(step_id="init", menu_options=["basis", *VOLGORDE])
+
+    async def async_step_basis(self, user_input=None) -> ConfigFlowResult:
+        """Alarmpaneel en code. Een leeg codeveld laat de oude code staan."""
+        entry = self.config_entry
+        if user_input is not None:
+            nieuw = {**entry.data, c.PANEEL: user_input[c.PANEEL]}
+            if user_input.get(c.CODE):
+                nieuw[c.CODE] = user_input[c.CODE]
+            if self.hass.config_entries.async_update_entry(entry, data=nieuw):
+                self.hass.config_entries.async_schedule_reload(entry.entry_id)
+            return self.async_create_entry(data=dict(entry.options))
+        return self.async_show_form(
+            step_id="basis",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        c.PANEEL, default=entry.data[c.PANEEL]
+                    ): _entiteit("alarm_control_panel"),
+                    vol.Optional(c.CODE): CODE_VELD,
+                }
+            ),
+        )
+
+    async def _stap(
+        self, onderdeel: str, invoer: dict[str, Any] | None
+    ) -> ConfigFlowResult:
+        fouten = _fouten(onderdeel, invoer) if invoer is not None else {}
+        opties = dict(self.config_entry.options)
+        if invoer is None or fouten:
+            return self.async_show_form(
+                step_id=onderdeel,
+                data_schema=_schema(onderdeel, opties if invoer is None else invoer),
+                errors=fouten,
+            )
+        # Leeggemaakte velden komen niet terug in de invoer en moeten dus weg.
+        rest = {k: v for k, v in opties.items() if k not in ONDERDELEN[onderdeel]}
+        return self.async_create_entry(data={**rest, **invoer})
+
+    async def async_step_aanwezigheid(self, user_input=None) -> ConfigFlowResult:
+        """Wie is er thuis."""
+        return await self._stap("aanwezigheid", user_input)
+
+    async def async_step_opstaan(self, user_input=None) -> ConfigFlowResult:
+        """Uit bij opstaan."""
+        return await self._stap("opstaan", user_input)
+
+    async def async_step_afgaan(self, user_input=None) -> ConfigFlowResult:
+        """Sirenes en lampen."""
+        return await self._stap("afgaan", user_input)
+
+    async def async_step_telegram(self, user_input=None) -> ConfigFlowResult:
+        """Berichten."""
+        return await self._stap("telegram", user_input)
+
+    async def async_step_schakelaar(self, user_input=None) -> ConfigFlowResult:
+        """Schakelaar bij het bed."""
+        return await self._stap("schakelaar", user_input)

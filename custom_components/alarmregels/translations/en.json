@@ -1,0 +1,238 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Alarm panel",
+        "description": "Choose the alarm panel, for example the one from Alarmo. The code is used to arm and disarm and stays in Home Assistant.",
+        "data": {
+          "paneel": "Alarm panel",
+          "code": "Alarm code"
+        }
+      },
+      "aanwezigheid": {
+        "title": "Away and home",
+        "description": "Arm away when everyone has left and disarm when someone is home. Leave empty to turn this part off.",
+        "data": {
+          "niemand_thuis": "Nobody home"
+        },
+        "data_description": {
+          "niemand_thuis": "A switch or sensor that is on when nobody is home."
+        }
+      },
+      "opstaan": {
+        "title": "Getting up",
+        "description": "Disarm when someone gets up: first motion near the bedrooms, then a second sign elsewhere within the waiting time. Leave empty to turn this part off.",
+        "data": {
+          "op_sensor": "First motion",
+          "op_bevestiging": "Second sign: motion",
+          "op_waarde_1": "Second sign: reading 1",
+          "op_grens_1": "Reading 1 rises above",
+          "op_waarde_2": "Second sign: reading 2",
+          "op_grens_2": "Reading 2 rises above",
+          "op_vanaf": "From",
+          "op_tot": "Until",
+          "op_wachttijd": "Waiting time",
+          "op_toilet": "Upstairs toilet: motion",
+          "op_slim_vanaf": "Without second sign from",
+          "op_toilet_wacht": "Wait for toilet visit"
+        },
+        "data_description": {
+          "op_sensor": "The motion sensor on the landing.",
+          "op_waarde_1": "For example a ventilation advice or the bathroom humidity.",
+          "op_toilet": "Optional. When chosen, the first motion is enough after the time below, except for a toilet visit. When empty, a second sign is always needed.",
+          "op_toilet_wacht": "How long to check whether someone only goes to the toilet."
+        }
+      },
+      "afgaan": {
+        "title": "Alarm triggered",
+        "description": "What happens when the alarm goes off: loud first, then soft, and after a pause soft repeats until it is disarmed.",
+        "data": {
+          "sirenes": "Sirens",
+          "volumes": "Siren volume selects",
+          "volume_hard": "Loud volume",
+          "keer_hard": "Loud repeats",
+          "volume_zacht": "Soft volume",
+          "keer_zacht": "Soft repeats",
+          "sirene_aan": "Siren on",
+          "sirene_uit": "Pause between repeats",
+          "herhaal_na": "Start again after",
+          "lampen": "Lights that flash red",
+          "lamplabels": "Labels of lights that flash red",
+          "knipper": "Flash interval",
+          "na_kelvin": "Colour temperature after disarming",
+          "na_helderheid": "Brightness after disarming"
+        },
+        "data_description": {
+          "herhaal_na": "Counted from the moment the alarm went off."
+        }
+      },
+      "telegram": {
+        "title": "Telegram",
+        "description": "Choose who gets messages. Leave empty to turn this part off.",
+        "data": {
+          "ontvangers": "Recipients",
+          "vraag_uitzetten": "Ask whether to disarm when triggered (Yes and No)",
+          "meld_status": "Report arming and disarming",
+          "meld_opstaan": "Report disarming by getting up"
+        }
+      },
+      "schakelaar": {
+        "title": "Bedside switch",
+        "description": "Single press: light on or off. Double press: dimmed. Hold: arm home with lights off and doors locked, or disarm. Leave empty to turn this part off.",
+        "data": {
+          "knoppen": "Switches",
+          "knop_lamp": "Light",
+          "knop_kelvin": "Colour temperature",
+          "knop_helder": "Brightness",
+          "knop_dim": "Dimmed brightness",
+          "knop_lampen_uit": "Lights off at bedtime",
+          "knop_sloten": "Doors to lock at bedtime"
+        },
+        "data_description": {
+          "knoppen": "Zigbee2MQTT switches with the actions single, double and hold."
+        }
+      }
+    },
+    "error": {
+      "geen_bevestiging": "Choose at least one second sign: motion or a reading.",
+      "geen_lamp": "Choose the light this switch controls."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "What do you want to change?",
+        "menu_options": {
+          "basis": "Alarm panel and code",
+          "aanwezigheid": "Away and home",
+          "opstaan": "Getting up",
+          "afgaan": "Alarm triggered",
+          "telegram": "Telegram",
+          "schakelaar": "Bedside switch"
+        }
+      },
+      "basis": {
+        "title": "Alarm panel and code",
+        "description": "Leave the code empty to keep the current one.",
+        "data": {
+          "paneel": "Alarm panel",
+          "code": "New alarm code"
+        }
+      },
+      "aanwezigheid": {
+        "title": "Away and home",
+        "description": "Arm away when everyone has left and disarm when someone is home. Leave empty to turn this part off.",
+        "data": {
+          "niemand_thuis": "Nobody home"
+        },
+        "data_description": {
+          "niemand_thuis": "A switch or sensor that is on when nobody is home."
+        }
+      },
+      "opstaan": {
+        "title": "Getting up",
+        "description": "Disarm when someone gets up: first motion near the bedrooms, then a second sign elsewhere within the waiting time. Leave empty to turn this part off.",
+        "data": {
+          "op_sensor": "First motion",
+          "op_bevestiging": "Second sign: motion",
+          "op_waarde_1": "Second sign: reading 1",
+          "op_grens_1": "Reading 1 rises above",
+          "op_waarde_2": "Second sign: reading 2",
+          "op_grens_2": "Reading 2 rises above",
+          "op_vanaf": "From",
+          "op_tot": "Until",
+          "op_wachttijd": "Waiting time",
+          "op_toilet": "Upstairs toilet: motion",
+          "op_slim_vanaf": "Without second sign from",
+          "op_toilet_wacht": "Wait for toilet visit"
+        },
+        "data_description": {
+          "op_sensor": "The motion sensor on the landing.",
+          "op_waarde_1": "For example a ventilation advice or the bathroom humidity.",
+          "op_toilet": "Optional. When chosen, the first motion is enough after the time below, except for a toilet visit. When empty, a second sign is always needed.",
+          "op_toilet_wacht": "How long to check whether someone only goes to the toilet."
+        }
+      },
+      "afgaan": {
+        "title": "Alarm triggered",
+        "description": "What happens when the alarm goes off: loud first, then soft, and after a pause soft repeats until it is disarmed.",
+        "data": {
+          "sirenes": "Sirens",
+          "volumes": "Siren volume selects",
+          "volume_hard": "Loud volume",
+          "keer_hard": "Loud repeats",
+          "volume_zacht": "Soft volume",
+          "keer_zacht": "Soft repeats",
+          "sirene_aan": "Siren on",
+          "sirene_uit": "Pause between repeats",
+          "herhaal_na": "Start again after",
+          "lampen": "Lights that flash red",
+          "lamplabels": "Labels of lights that flash red",
+          "knipper": "Flash interval",
+          "na_kelvin": "Colour temperature after disarming",
+          "na_helderheid": "Brightness after disarming"
+        },
+        "data_description": {
+          "herhaal_na": "Counted from the moment the alarm went off."
+        }
+      },
+      "telegram": {
+        "title": "Telegram",
+        "description": "Choose who gets messages. Leave empty to turn this part off.",
+        "data": {
+          "ontvangers": "Recipients",
+          "vraag_uitzetten": "Ask whether to disarm when triggered (Yes and No)",
+          "meld_status": "Report arming and disarming",
+          "meld_opstaan": "Report disarming by getting up"
+        }
+      },
+      "schakelaar": {
+        "title": "Bedside switch",
+        "description": "Single press: light on or off. Double press: dimmed. Hold: arm home with lights off and doors locked, or disarm. Leave empty to turn this part off.",
+        "data": {
+          "knoppen": "Switches",
+          "knop_lamp": "Light",
+          "knop_kelvin": "Colour temperature",
+          "knop_helder": "Brightness",
+          "knop_dim": "Dimmed brightness",
+          "knop_lampen_uit": "Lights off at bedtime",
+          "knop_sloten": "Doors to lock at bedtime"
+        },
+        "data_description": {
+          "knoppen": "Zigbee2MQTT switches with the actions single, double and hold."
+        }
+      }
+    },
+    "error": {
+      "geen_bevestiging": "Choose at least one second sign: motion or a reading.",
+      "geen_lamp": "Choose the light this switch controls."
+    }
+  },
+  "entity": {
+    "switch": {
+      "proefdraaien": {
+        "name": "Dry run"
+      }
+    },
+    "binary_sensor": {
+      "ochtend_actief": {
+        "name": "Morning active"
+      }
+    },
+    "sensor": {
+      "laatste_actie": {
+        "name": "Last action"
+      }
+    }
+  },
+  "issues": {
+    "proef": {
+      "title": "Alarmregels is in dry run",
+      "description": "The integration only records what it would do. It does not control sirens, lights, locks or the alarm and sends no messages. Turn off the Dry run switch to make the rules work for real."
+    },
+    "ontbreekt": {
+      "title": "Alarmregels is missing chosen items",
+      "description": "These items no longer exist: {entiteiten}. Choose them again under Settings > Devices & services > Alarmregels > Configure."
+    }
+  }
+}
