@@ -20,6 +20,10 @@ from homeassistant.helpers import (
 )
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event
 from homeassistant.helpers.storage import Store
+from homeassistant.helpers.target import (
+    TargetSelection,
+    async_extract_referenced_entity_ids,
+)
 from homeassistant.helpers.trigger import (
     async_initialize_triggers,
     async_validate_trigger_config,
@@ -35,6 +39,7 @@ from .const import (
     KEER_ZACHT,
     KNIPPER,
     KNOP_DIM,
+    KNOP_EVENTS,
     KNOP_HELDER,
     KNOP_JA,
     KNOP_KELVIN,
@@ -43,12 +48,15 @@ from .const import (
     KNOP_NEE,
     KNOP_SLOTEN,
     KNOPPEN,
+    LAMP_GEDRAG,
+    LAMP_HELDER,
+    LAMP_KLEUR,
+    LAMP_KNIPPER,
+    LAMP_WIT,
     LAMPEN,
     LAMPLABELS,
     MELD_OPSTAAN,
     MELD_STATUS,
-    NA_HELDERHEID,
-    NA_KELVIN,
     NIEMAND_THUIS,
     ONTVANGERS,
     OP_BEVESTIGING,
@@ -75,6 +83,7 @@ from .const import (
     VRAAG_UITZETTEN,
     WEG_NA,
 )
+from .teksten import vertaal
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -86,6 +95,26 @@ WEG = "armed_away"
 
 # Apart, zodat de tests de tijd kunnen versnellen.
 slaap = asyncio.sleep
+
+# Namen die merken aan een druk op de knop geven, beste eerst.
+KNOP_NAMEN = {
+    "single": (
+        "single_press",
+        "single",
+        "single_push",
+        "multi_press_1",
+        "short_release",
+        "press",
+    ),
+    "double": (
+        "double_press",
+        "double",
+        "double_push",
+        "multi_press_2",
+        "multi_press",
+    ),
+    "hold": ("long_press_start", "long_press", "hold", "long", "long_push"),
+}
 
 # Terugkomen van het toilet telt niet als opstaan.
 TOILET_NA = timedelta(seconds=30)
@@ -106,6 +135,24 @@ def _getal(state: State | None) -> float | None:
         return float(_geldig(state))  # type: ignore[arg-type]
     except (TypeError, ValueError):
         return None
+
+
+def _lampstand(state: State) -> dict[str, Any]:
+    """Geef wat nodig is om een brandende lamp zo weer aan te zetten."""
+    a = state.attributes
+    licht: dict[str, Any] = {}
+    modus = a.get("color_mode")
+    if modus == "white":
+        licht["white"] = a.get("brightness")
+    elif a.get("brightness") is not None:
+        licht["brightness"] = a["brightness"]
+    sleutel = "color_temp_kelvin" if modus == "color_temp" else f"{modus}_color"
+    if a.get(sleutel) is not None:
+        waarde = a[sleutel]
+        licht[sleutel] = list(waarde) if isinstance(waarde, (list, tuple)) else waarde
+    if str(a.get("effect") or "off").lower() not in ("off", "none"):
+        licht["effect"] = a["effect"]
+    return {"aan": True, "licht": {k: v for k, v in licht.items() if v is not None}}
 
 
 def in_tijdvak(nu: time, vanaf: time, tot: time) -> bool:
@@ -137,7 +184,7 @@ class Regels:
         self._paneel_vorig: str | None = None
         self._paneel_sinds = 0.0
 
-        self.laatste = "Nog niets gedaan"
+        self.laatste = self._t("Nog niets gedaan")
         self.recent: deque[dict[str, str]] = deque(maxlen=25)
 
         self._gestart = False
@@ -149,8 +196,13 @@ class Regels:
         self._taken: set[asyncio.Task[Any]] = set()
         self._alarm_taak: asyncio.Task[Any] | None = None
         self._alarm_echt = False
+        self._lampen_voor: dict[str, dict[str, Any]] = {}
         self._knop_bezig = False
         self._einde_tekst: str | None = None
+
+    def _t(self, tekst: str, /, **waarden: object) -> str:
+        """Nederlands of Engels, volgens de taal van Home Assistant."""
+        return vertaal(self.hass.config.language, tekst, **waarden)
 
     # ---------- opslag en entiteiten ----------
 
@@ -161,6 +213,7 @@ class Regels:
         self.ochtend = data.get("ochtend", False)
         self._afwezig = data.get("afwezig")
         self._berichten = data.get("berichten", [])
+        self._lampen_voor = data.get("lampen_voor", {})
 
     async def async_verwijder(self) -> None:
         """Verwijder de opslag en de meldingen."""
@@ -170,15 +223,16 @@ class Regels:
 
     @callback
     def _bewaar(self) -> None:
-        self._store.async_delay_save(
-            lambda: {
-                "proef": self.proef,
-                "ochtend": self.ochtend,
-                "afwezig": self._afwezig,
-                "berichten": self._berichten,
-            },
-            1,
-        )
+        self._store.async_delay_save(self._data, 1)
+
+    def _data(self) -> dict[str, Any]:
+        return {
+            "proef": self.proef,
+            "ochtend": self.ochtend,
+            "afwezig": self._afwezig,
+            "berichten": self._berichten,
+            "lampen_voor": self._lampen_voor,
+        }
 
     @callback
     def async_luister(self, cb: Callable[[], None]) -> Callable[[], None]:
@@ -192,11 +246,12 @@ class Regels:
             cb()
 
     @callback
-    def _log(self, tekst: str) -> None:
+    def _log(self, tekst: str, /, **waarden: object) -> None:
         """Leg vast wat er gebeurt, zichtbaar in de sensor."""
+        tekst = self._t(tekst, **waarden)
         if self.proef:
-            tekst = f"[proef] {tekst}"
-        _LOGGER.info(tekst)
+            tekst = self._t("[proef] {tekst}", tekst=tekst)
+        _LOGGER.info("%s", tekst)
         self.laatste = tekst[:255]
         self.recent.appendleft(
             {"tijd": dt_util.now().strftime("%Y-%m-%d %H:%M:%S"), "wat": tekst}
@@ -244,7 +299,7 @@ class Regels:
         ]
         apparaten = dr.async_get(self.hass)
         weg += [
-            f"apparaat {d}"
+            self._t("apparaat {id}", id=d)
             for d in self.optie.get(KNOPPEN) or []
             if apparaten.async_get(d) is None
         ]
@@ -268,6 +323,9 @@ class Regels:
         """Ga luisteren."""
         self._gestart = True
         self.paneel = _geldig(self.hass.states.get(self.paneel_id))
+        if self._lampen_voor and self.paneel not in (None, AF):
+            # Het alarm is tijdens een herstart geëindigd.
+            self._taak(self._stop_alarm(self.paneel), "lampen terug")
         self._los.append(
             async_track_state_change_event(
                 self.hass, [self.paneel_id], self._paneel_gewijzigd
@@ -298,6 +356,10 @@ class Regels:
                 self.hass.bus.async_listen("telegram_callback", self._telegram_knop)
             )
         await self._koppel_knoppen()
+        if knoppen := self.optie.get(KNOP_EVENTS):
+            self._los.append(
+                async_track_state_change_event(self.hass, knoppen, self._knop_event)
+            )
         self._los.append(
             self.hass.bus.async_listen(
                 er.EVENT_ENTITY_REGISTRY_UPDATED, self._register_gewijzigd
@@ -352,7 +414,7 @@ class Regels:
         except Exception as fout:  # noqa: BLE001
             # Nooit de data loggen: daar kan de alarmcode in staan.
             _LOGGER.warning("%s.%s mislukt: %s", domein, actie, type(fout).__name__)
-            self._log(f"Mislukt: {domein}.{actie}")
+            self._log("Mislukt: {actie}", actie=f"{domein}.{actie}")
             return False, None
         return True, resultaat
 
@@ -379,11 +441,24 @@ class Regels:
             self._log("Uitschakelen is niet gelukt. Klopt de alarmcode?")
         return gelukt
 
-    async def _stuur(self, tekst: str, extra: dict[str, Any], oms: str) -> list[dict]:
-        """Stuur een bericht per ontvanger, zodat één fout de ander niet raakt."""
-        self._log(oms)
+    def _is_telegram(self, ontvanger: str) -> bool:
+        entry = er.async_get(self.hass).async_get(ontvanger)
+        return entry is not None and entry.platform == "telegram_bot"
+
+    async def _stuur(
+        self, tekst: str, extra: dict[str, Any], zonder_knoppen: str | None = None
+    ) -> list[dict]:
+        """Stuur een bericht per ontvanger, zodat één fout de ander niet raakt.
+
+        Alleen Telegram kent knoppen; de rest krijgt een gewoon bericht.
+        """
 
         async def _een(ontvanger: str) -> list[dict]:
+            if not self._is_telegram(ontvanger):
+                gewoon = {k: v for k, v in extra.items() if k == "title"}
+                gewoon |= {"entity_id": ontvanger, "message": zonder_knoppen or tekst}
+                await self._doe("notify", "send_message", gewoon)
+                return []
             _, antwoord = await self._doe(
                 "telegram_bot",
                 "send_message",
@@ -423,7 +498,7 @@ class Regels:
         if nu == AF:
             if oud_ruw is not None:
                 self._start_alarm()
-        elif vorig == AF or self._alarm_taak:
+        elif vorig == AF or self._alarm_taak or self._lampen_voor:
             self._taak(self._stop_alarm(nu), "stop")
 
         if vorig is None or nu == vorig:
@@ -435,15 +510,15 @@ class Regels:
         if nu in (UIT, THUIS, WEG) and self._mag_melden(MELD_STATUS):
             tijd = dt_util.as_local(nieuw.last_changed).strftime("%H:%M")
             tekst = (
-                f"🔓 Het alarm is uitgeschakeld om {tijd}."
+                self._t("🔓 Het alarm is uitgeschakeld om {tijd}.", tijd=tijd)
                 if nu == UIT
-                else f"🔒 Het alarm is ingeschakeld om {tijd}."
+                else self._t("🔒 Het alarm is ingeschakeld om {tijd}.", tijd=tijd)
             )
+            self._log("Bericht: {tekst}", tekst=tekst)
             self._taak(
                 self._stuur(
                     tekst,
-                    {"title": "Home Assistant Notificatie"},
-                    f"Telegram: {tekst}",
+                    {"title": self._t("Home Assistant Notificatie")},
                 ),
                 "status",
             )
@@ -456,7 +531,7 @@ class Regels:
         if self.ochtend != aan:
             self.ochtend = aan
             self._bewaar()
-            self._log(f"Ochtend actief {'aan' if aan else 'uit'}")
+            self._log("Ochtend actief aan" if aan else "Ochtend actief uit")
 
     # ---------- alarm gaat af ----------
 
@@ -467,13 +542,16 @@ class Regels:
         self._log("Alarm gaat af")
         self._einde_tekst = None
         self._alarm_echt = not self.proef
+        if self._alarm_echt and not self._lampen_voor:
+            # Een keer, voor de eerste knippering; niet opnieuw bij een herhaling.
+            self._lampen_voor = self._lees_lampen()
         self._alarm_taak = self._taak(self._alarm(), "alarm")
         if self._mag_melden(VRAAG_UITZETTEN):
             self._taak(self._stel_vraag(), "vraag")
 
     async def _alarm(self) -> None:
         """Sirenes en lampen lopen los van elkaar en van Telegram."""
-        await asyncio.gather(self._sirenes(), self._knipper())
+        await asyncio.gather(self._sirenes(), self._lampen_alarm())
 
     async def _volume(self, stand: str) -> None:
         if volumes := self.optie.get(VOLUMES):
@@ -506,7 +584,7 @@ class Regels:
         ):
             if not keer:
                 continue
-            self._log(f"Sirenes {keer} keer op volume {stand}")
+            self._log("Sirenes {keer} keer op volume {stand}", keer=keer, stand=stand)
             await self._volume(stand)
             for _ in range(keer):
                 await self._sirene_keer()
@@ -524,59 +602,119 @@ class Regels:
             doel["label_id"] = self.optie[LAMPLABELS]
         return doel
 
-    async def _knipper(self) -> None:
+    @callback
+    def _lees_lampen(self) -> dict[str, dict[str, Any]]:
+        """Leg vast hoe elke lamp er nu bij staat. Van een groep elk lid apart."""
+        if not (doel := self._lampdoel()):
+            return {}
+        gekozen = async_extract_referenced_entity_ids(self.hass, TargetSelection(doel))
+        wachtrij = list(gekozen.referenced | gekozen.indirectly_referenced)
+        gezien: set[str] = set()
+        voor: dict[str, dict[str, Any]] = {}
+        while wachtrij:
+            lamp = wachtrij.pop()
+            if lamp in gezien or not lamp.startswith("light."):
+                continue
+            gezien.add(lamp)
+            state = self.hass.states.get(lamp)
+            if state is None:
+                continue
+            leden = state.attributes.get("entity_id")
+            if isinstance(leden, (list, tuple)) and leden:
+                wachtrij.extend(leden)
+                continue
+            # Onbereikbaar: de stand is onbekend, dus straks uit.
+            voor[lamp] = _lampstand(state) if state.state == "on" else {"aan": False}
+        return voor
+
+    async def _lampen_alarm(self) -> None:
+        """Laat de lampen knipperen of aan gaan zolang het alarm afgaat."""
         if not (doel := self._lampdoel()):
             return
-        self._log("Lampen knipperen rood")
+        if self._lampen_voor:
+            # Eerst bewaren, zodat ook een herstart de lampen kan terugzetten.
+            try:
+                await self._store.async_save(self._data())
+            except Exception:  # noqa: BLE001
+                _LOGGER.warning("Stand van de lampen kon niet worden bewaard")
+        gedrag = self.optie[LAMP_GEDRAG]
+        aan = {**doel, "brightness_pct": self.optie[LAMP_HELDER], "transition": 0}
+        if gedrag != LAMP_WIT:
+            aan["rgb_color"] = list(self.optie[LAMP_KLEUR])
+        if gedrag != LAMP_KNIPPER:
+            await self._doe("light", "turn_on", aan, "Lampen gaan aan")
+            return
+        self._log("Lampen knipperen")
         while True:
-            await self._doe(
-                "light",
-                "turn_on",
-                {**doel, "color_name": "red", "brightness_pct": 100, "transition": 0},
-            )
+            await self._doe("light", "turn_on", aan)
             await slaap(self.optie[KNIPPER])
             await self._doe("light", "turn_off", {**doel, "transition": 0})
             await slaap(self.optie[KNIPPER])
 
-    async def _stop_alarm(self, stand: str | None) -> None:
-        """Stop sirenes en lampen. Na uitschakelen gaan de lampen warm aan."""
-        if (taak := self._alarm_taak) is None:
-            return
-        self._alarm_taak = None
-        taak.cancel()
-        self._log("Sirenes uit, lampen stoppen met knipperen")
-        if not self._alarm_echt:
-            return
-        taken = []
-        if self.optie.get(SIRENES):
-            taken.append(self._sirene("turn_off"))
-        doel = self._lampdoel()
-        if doel:
-            taken.append(self._doe("light", "turn_off", {**doel, "transition": 0}))
-        await asyncio.gather(*taken)
-        if doel and stand == UIT:
-            await slaap(0.3)
-            await self._doe(
-                "light",
-                "turn_on",
-                {
-                    **doel,
-                    "color_temp_kelvin": int(self.optie[NA_KELVIN]),
-                    "brightness_pct": self.optie[NA_HELDERHEID],
-                    "transition": 0,
-                },
+    async def _zet_lampen(self, lampen: dict[str, dict[str, Any]]) -> None:
+        """Zet elke lamp zoals vastgelegd. Een fout bij een lamp raakt de rest niet."""
+        uit = [lamp for lamp, stand in lampen.items() if not stand["aan"]]
+        taken = [
+            self._doe(
+                "light", "turn_on", {"entity_id": lamp, "transition": 0, **stand["licht"]}
             )
+            for lamp, stand in lampen.items()
+            if stand["aan"]
+        ]
+        if uit:
+            taken.append(
+                self._doe("light", "turn_off", {"entity_id": uit, "transition": 0})
+            )
+        await asyncio.gather(*taken)
+
+    async def _herstel_lampen(self, klaar: bool) -> None:
+        """Zet de lampen terug naar hoe ze voor het alarm waren."""
+        if not (voor := self._lampen_voor):
+            return
+        # Laat de laatste knippering eerst aankomen bij de lampen.
+        await slaap(0.3)
+        if self._alarm_taak:
+            return
+        self._log("Lampen terug naar hoe ze voor het alarm waren")
+        await self._zet_lampen(voor)
+        await slaap(2)
+        if self._alarm_taak:
+            # Het alarm gaat alweer af: de oude stand blijft gelden.
+            return
+        mis = {
+            lamp: stand
+            for lamp, stand in voor.items()
+            if _geldig(self.hass.states.get(lamp)) == ("off" if stand["aan"] else "on")
+        }
+        if mis:
+            await self._zet_lampen(mis)
+        if klaar and not self._alarm_taak:
+            self._lampen_voor = {}
+            self._bewaar()
+
+    async def _stop_alarm(self, stand: str | None) -> None:
+        """Stop sirenes en lampen. Zonder stand is het alarm mogelijk niet voorbij."""
+        taak, self._alarm_taak = self._alarm_taak, None
+        if taak:
+            taak.cancel()
+            self._log("Sirenes en lampen stoppen")
+            if self._alarm_echt and self.optie.get(SIRENES):
+                await self._sirene("turn_off")
+        await self._herstel_lampen(klaar=stand is not None)
 
     # ---------- uitzetten via Telegram ----------
 
     async def _stel_vraag(self) -> None:
+        self._log("Bericht: het alarm is afgegaan")
         berichten = await self._stuur(
-            "Het alarm is afgegaan, wil je het uitzetten?",
+            self._t("Het alarm is afgegaan, wil je het uitzetten?"),
             {
                 "title": "Home Assistant Alert!!!",
-                "inline_keyboard": [[["Ja", KNOP_JA], ["Nee", KNOP_NEE]]],
+                "inline_keyboard": [
+                    [[self._t("Ja"), KNOP_JA], [self._t("Nee"), KNOP_NEE]]
+                ],
             },
-            "Telegram: vraag of het alarm uit moet",
+            self._t("🚨 Het alarm is afgegaan."),
         )
         self._berichten = [
             {k: b[k] for k in ("message_id", "chat_id", "entity_id") if k in b}
@@ -592,7 +730,7 @@ class Regels:
         if not berichten:
             return
         self._bewaar()
-        tekst = tekst or self._einde_tekst or "✅ Alarm is uitgezet"
+        tekst = tekst or self._einde_tekst or self._t("✅ Alarm is uitgezet")
         self._einde_tekst = None
         for bericht in berichten:
             doel = (
@@ -614,7 +752,7 @@ class Regels:
 
     async def _antwoord(self, data: dict[str, Any]) -> None:
         async def _toon(tekst: str) -> None:
-            vraag = {"callback_query_id": data["id"], "message": tekst}
+            vraag = {"callback_query_id": data["id"], "message": self._t(tekst)}
             if bot := (data.get("bot") or {}).get("config_entry_id"):
                 vraag["config_entry_id"] = bot
             await self._doe("telegram_bot", "answer_callback_query", vraag)
@@ -623,10 +761,10 @@ class Regels:
             self._log("Telegram: Nee, alarm blijft actief")
             await _toon("Alarm blijft actief")
             await self._sluit_vraag(
-                "❌ Alarm blijft actief (niet uitgezet via Telegram)"
+                self._t("❌ Alarm blijft actief (niet uitgezet via Telegram)")
             )
             return
-        self._einde_tekst = "✅ Alarm is uitgezet via Telegram"
+        self._einde_tekst = self._t("✅ Alarm is uitgezet via Telegram")
         if await self._uitschakelen("Telegram: Ja, alarm uitschakelen"):
             await _toon("✅ Alarm is uitgezet")
         else:
@@ -827,10 +965,12 @@ class Regels:
         self._zet_ochtend(True)
         gelukt = await self._uitschakelen("Opstaan herkend: alarm uit")
         if gelukt and self._mag_melden(MELD_OPSTAAN):
+            self._log("Bericht: uitgeschakeld door opstaan")
             await self._stuur(
-                "🔓 Alarm automatisch uitgeschakeld, want er is iemand opgestaan.",
+                self._t(
+                    "🔓 Alarm automatisch uitgeschakeld, want er is iemand opgestaan."
+                ),
                 {},
-                "Telegram: uitgeschakeld door opstaan",
             )
 
     # ---------- schakelaar ----------
@@ -866,10 +1006,31 @@ class Regels:
                     )
                 except Exception as fout:  # noqa: BLE001
                     _LOGGER.error("Schakelaar %s (%s): %s", apparaat, druk, fout)
-                    self._log(f"Schakelaar koppelen mislukt ({druk})")
+                    self._log("Schakelaar koppelen mislukt ({druk})", druk=druk)
                     continue
                 if los:
                     self._los.append(los)
+
+    @callback
+    def _knop_event(self, event: Event) -> None:
+        """Een knop als event-entiteit, bijvoorbeeld van Hue, Shelly of ZHA."""
+        oud, nieuw = event.data["old_state"], event.data["new_state"]
+        if oud is None or oud.state == STATE_UNAVAILABLE or _geldig(nieuw) is None:
+            # Terug na een storing of herstart is geen druk op de knop.
+            return
+        if oud.state == nieuw.state:
+            return
+        soorten = nieuw.attributes.get("event_types") or []
+        soort = nieuw.attributes.get("event_type")
+        for druk, namen in KNOP_NAMEN.items():
+            # Een knop kan meer meldingen per druk geven; alleen de beste telt.
+            beste = next((n for n in namen if n in soorten), None)
+            if beste is None or soort != beste:
+                continue
+            if beste == "multi_press" and nieuw.attributes.get("press_count", 2) != 2:
+                continue
+            self._maak_knop(druk)({})
+            return
 
     def _maak_knop(self, druk: str) -> Callable[..., None]:
         @callback
@@ -912,7 +1073,9 @@ class Regels:
                 await self._naar_bed()
             else:
                 await self._uitschakelen("Schakelaar lang ingedrukt: alarm uit")
-                await self._toon_kleur("red")
+                if stand != AF:
+                    # Na een alarm gaan de lampen terug, dus geen kleur tonen.
+                    await self._toon_kleur("red")
         finally:
             self._knop_bezig = False
 
@@ -935,6 +1098,5 @@ class Regels:
             )
         for slot in self.optie.get(KNOP_SLOTEN) or []:
             if _geldig(self.hass.states.get(slot)) == "unlocked":
-                await self._doe(
-                    "lock", "lock", {"entity_id": slot}, f"Schakelaar: {slot} op slot"
-                )
+                self._log("Schakelaar: {slot} op slot", slot=slot)
+                await self._doe("lock", "lock", {"entity_id": slot})

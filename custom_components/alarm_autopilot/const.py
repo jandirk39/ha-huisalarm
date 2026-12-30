@@ -1,6 +1,6 @@
 """Vaste namen en standaardwaarden."""
 
-DOMAIN = "alarmregels"
+DOMAIN = "alarm_autopilot"
 PLATFORMS = ["binary_sensor", "sensor", "switch"]
 
 # Basis (staat in entry.data)
@@ -39,8 +39,12 @@ HERHAAL_NA = "herhaal_na"
 LAMPEN = "lampen"
 LAMPLABELS = "lamplabels"
 KNIPPER = "knipper"
-NA_KELVIN = "na_kelvin"
-NA_HELDERHEID = "na_helderheid"
+LAMP_GEDRAG = "lamp_gedrag"
+LAMP_KLEUR = "lamp_kleur"
+LAMP_HELDER = "lamp_helder"
+LAMP_KNIPPER = "knipperen"
+LAMP_VAST = "vast"
+LAMP_WIT = "alleen_aan"
 
 # Telegram
 ONTVANGERS = "ontvangers"
@@ -50,6 +54,7 @@ VRAAG_UITZETTEN = "vraag_uitzetten"
 
 # Schakelaar
 KNOPPEN = "knoppen"
+KNOP_EVENTS = "knop_events"
 KNOP_LAMP = "knop_lamp"
 KNOP_KELVIN = "knop_kelvin"
 KNOP_HELDER = "knop_helder"
@@ -74,8 +79,9 @@ STANDAARD = {
     SIRENE_UIT: 8,
     HERHAAL_NA: 20,
     KNIPPER: 0.5,
-    NA_KELVIN: 2500,
-    NA_HELDERHEID: 60,
+    LAMP_GEDRAG: LAMP_KNIPPER,
+    LAMP_KLEUR: [255, 0, 0],
+    LAMP_HELDER: 100,
     MELD_STATUS: True,
     MELD_OPSTAAN: True,
     VRAAG_UITZETTEN: True,
@@ -97,11 +103,12 @@ ENTITEIT_OPTIES = (
     VOLUMES,
     LAMPEN,
     ONTVANGERS,
+    KNOP_EVENTS,
     KNOP_LAMP,
     KNOP_LAMPEN_UIT,
     KNOP_SLOTEN,
 )
 
 # Eigen knopteksten, zodat een andere automatisering er niet op reageert.
-KNOP_JA = "/alarmregels_ja"
-KNOP_NEE = "/alarmregels_nee"
+KNOP_JA = "/alarm_autopilot_ja"
+KNOP_NEE = "/alarm_autopilot_nee"

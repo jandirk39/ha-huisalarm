@@ -1,22 +1,24 @@
-# Alarmregels voor Home Assistant
+# Alarm Autopilot voor Home Assistant
 
-Eén integratie met een menu voor de regels rond een bestaand alarmpaneel, bijvoorbeeld Alarmo. Je kiest zelf de entiteiten, tijden en volumes. Een onderdeel dat je leeg laat, doet niets.
+Zet je bestaande alarm, bijvoorbeeld Alarmo, vanzelf aan en uit, en regelt wat er gebeurt als het afgaat. Alles kies je in een menu, met uitleg per veld. Een onderdeel dat je leeg laat, doet niets.
 
 | Onderdeel | Wat het doet |
 |---|---|
-| Weg en thuis | Alarm op Weg als alle gekozen personen weg zijn, en uit zodra er iemand thuiskomt. Een eigen schakelaar of sensor kan ook. |
-| Opstaan | Alarm uit als iemand opstaat. |
-| Alarm gaat af | Sirenes eerst hard en dan zacht, lampen knipperen rood, en blijven herhalen tot het alarm uit is. |
-| Telegram | Vraag met Ja en Nee bij alarm, en berichten bij in- en uitschakelen. |
-| Schakelaar bij het bed | Eén keer: lamp. Twee keer: gedimd. Lang: alarm op Thuis met lampen uit en deuren op slot, of alarm uit. |
+| Weg en thuis | Alarm aan als alle gekozen personen weg zijn, en uit zodra er iemand thuiskomt. |
+| Opstaan | Nachtalarm uit als iemand opstaat. |
+| Alarm gaat af | Sirenes eerst hard en dan zacht, lampen knipperen in een gekozen kleur of gaan aan. Na het uitzetten gaan ze terug naar hoe ze waren. |
+| Berichten | Naar telefoons, Telegram of andere ontvangers. In Telegram met de knoppen Ja en Nee. |
+| Knop bij het bed | Eén keer: lamp. Twee keer: gedimd. Lang: alarm aan voor de nacht met lampen uit en deuren op slot, of alarm uit. |
+
+De berichten zijn Nederlands als Home Assistant op Nederlands staat, en anders Engels.
 
 ## Installeren
 
-**Via Marketplace:** ga naar Instellingen > Marketplace, kies rechtsboven **Via link toevoegen**, plak `https://github.com/jandirk39/ha-huisalarm`, installeer Alarmregels en start Home Assistant opnieuw op. Hiervoor moet je GitHub-account in de Marketplace gekoppeld zijn.
+**Via Marketplace:** ga naar Instellingen > Marketplace, kies rechtsboven **Via link toevoegen**, plak `https://github.com/jandirk39/ha-huisalarm`, installeer Alarm Autopilot en start Home Assistant opnieuw op. Hiervoor moet je GitHub-account in de Marketplace gekoppeld zijn.
 
-**Met de hand:** zet de map `custom_components/alarmregels` in `/config/custom_components/` en start Home Assistant opnieuw op.
+**Met de hand:** zet de map `custom_components/alarm_autopilot` in `/config/custom_components/` en start Home Assistant opnieuw op.
 
-Voeg daarna de integratie toe via Instellingen > Apparaten en diensten > Integratie toevoegen > Alarmregels. Later wijzigen gaat via Configureren.
+Voeg daarna de integratie toe via Instellingen > Apparaten en diensten > Integratie toevoegen > Alarm Autopilot. Later wijzigen gaat via Configureren.
 
 ## Eerst proefdraaien
 
@@ -26,11 +28,11 @@ Klopt alles, zet dan eerst je oude automatiseringen uit en daarna Proefdraaien u
 
 ## Hoe opstaan wordt herkend
 
-1. Er is beweging op de overloop terwijl het alarm op Thuis staat en het binnen het tijdvak valt.
+1. Er is beweging bij de slaapkamers terwijl het alarm in de nachtstand (thuis) staat, binnen de gekozen tijden.
 2. Volgt er binnen de wachttijd een tweede teken, zoals beweging in de badkamer, dan gaat het alarm uit.
-3. Kies je ook een bewegingssensor in het toilet boven, dan is vanaf een instelbaar tijdstip (standaard 06:00) de eerste beweging genoeg. Er wordt eerst 12 seconden gekeken of iemand alleen naar het toilet gaat. Teruglopen van het toilet telt niet mee.
+3. Kies je ook een sensor in het toilet bij de slaapkamers, dan is vanaf een instelbaar tijdstip het eerste teken genoeg. Er wordt eerst kort gekeken of iemand alleen naar het toilet gaat. Teruglopen van het toilet telt niet mee.
 
-Let op bij punt 3: na dat tijdstip zet één keer over de overloop lopen het alarm uit. Laat de toiletsensor leeg als je dat niet wilt.
+Let op bij punt 3: na dat tijdstip zet één keer langs de slaapkamers lopen het alarm uit. Laat de toiletsensor leeg als je dat niet wilt.
 
 ## Opnieuw installeren
 
@@ -39,8 +41,8 @@ De code staat hier, maar je gekozen instellingen en de alarmcode niet. Die zitte
 ## Goed om te weten
 
 - De alarmcode vul je in het menu in. Home Assistant bewaart die leesbaar in zijn eigen opslag, net als bij andere integraties. De code staat niet in het logboek of in de diagnose.
-- Kies als ontvangers de notify-entiteiten van de integratie Telegram bot.
-- De schakelaar werkt met Zigbee2MQTT-apparaten met de acties `single`, `double` en `hold`.
+- Knoppen Ja en Nee werken alleen in Telegram, met de integratie Telegram bot. Andere ontvangers krijgen een gewoon bericht.
+- De knop bij het bed kan van Zigbee2MQTT zijn (acties `single`, `double` en `hold`) of een knop die in Home Assistant een event-entiteit heeft, zoals van Hue, Shelly, Matter of ZHA.
 
 ## Voor ontwikkelaars
 

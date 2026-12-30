@@ -1,0 +1,368 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "1 van 9 · Je alarm",
+        "description": "Kies het alarm dat je al in Home Assistant hebt, bijvoorbeeld van Alarmo. Deze integratie zet dat vanzelf aan en uit.",
+        "data": {
+          "paneel": "Alarmpaneel",
+          "code": "Alarmcode"
+        },
+        "data_description": {
+          "code": "De code waarmee je dit alarm uitzet. Mag leeg als je alarm geen code vraagt. Blijft in Home Assistant."
+        }
+      },
+      "aanwezigheid": {
+        "title": "2 van 9 · Weg en thuis",
+        "description": "Zet het alarm vanzelf aan als iedereen weg is, en uit als er iemand thuiskomt. Niets kiezen? Dan gebeurt dit niet.",
+        "data": {
+          "personen": "Personen die hier wonen",
+          "weg_na": "Alarm aan nadat iedereen zo lang weg is",
+          "niemand_thuis": "Of: eigen schakelaar voor \"niemand thuis\""
+        },
+        "data_description": {
+          "personen": "Aanbevolen. Kies iedereen die meetelt. Het alarm gaat aan als ze allemaal weg zijn. Een onbekende locatie telt niet als weg.",
+          "weg_na": "Voorkomt dat het alarm aangaat door een korte fout in de locatie van een telefoon. Geldt alleen voor personen.",
+          "niemand_thuis": "Mag leeg. Alleen als je geen personen kiest en zelf een schakelaar of sensor hebt die aan is als er niemand thuis is."
+        }
+      },
+      "opstaan": {
+        "title": "3 van 9 · Opstaan",
+        "description": "Zet het nachtalarm uit als je opstaat. Daarvoor zijn twee tekens nodig: eerst beweging bij de slaapkamers, daarna beweging op een andere plek. Niets kiezen? Dan gebeurt dit niet.",
+        "data": {
+          "op_sensor": "Bewegingssensor bij de slaapkamers",
+          "op_bevestiging": "Sensoren waar je daarna komt",
+          "op_wachttijd": "Tijd tussen het eerste en tweede teken",
+          "op_vanaf": "Niet eerder dan",
+          "op_tot": "Niet later dan"
+        },
+        "data_description": {
+          "op_sensor": "De sensor waar je na het opstaan als eerste langs loopt. Bijvoorbeeld: de bewegingssensor op de overloop.",
+          "op_bevestiging": "Verplicht als je hierboven een sensor kiest. Eén ervan is genoeg. Bijvoorbeeld: bewegingssensor in de badkamer of de gang beneden, of een raam dat je 's ochtends opent.",
+          "op_wachttijd": "Komt er binnen deze tijd geen tweede teken, dan blijft het alarm aan.",
+          "op_vanaf": "Voor dit tijdstip gaat het alarm nooit uit door opstaan.",
+          "op_tot": "Na dit tijdstip gaat het alarm nooit uit door opstaan."
+        }
+      },
+      "opstaan_toilet": {
+        "title": "4 van 9 · Opstaan: toiletbezoek herkennen",
+        "description": "Mag je overslaan. Met een sensor in het toilet is later in de ochtend één teken genoeg: beweging bij de slaapkamers zet het alarm dan uit, behalve als je alleen naar het toilet gaat.",
+        "data": {
+          "op_toilet": "Bewegingssensor in het toilet bij de slaapkamers",
+          "op_slim_vanaf": "Eén teken is genoeg vanaf",
+          "op_toilet_wacht": "Zo lang wachten op een toiletbezoek"
+        },
+        "data_description": {
+          "op_toilet": "Mag leeg. Leeg betekent: er zijn altijd twee tekens nodig.",
+          "op_slim_vanaf": "Let op: vanaf dit tijdstip zet iedereen die bij de slaapkamers loopt het alarm uit.",
+          "op_toilet_wacht": "Pas als het toilet na deze tijd stil bleef, gaat het alarm uit."
+        }
+      },
+      "opstaan_meting": {
+        "title": "5 van 9 · Opstaan: metingen",
+        "description": "Mag je overslaan. Een meting kan ook het tweede teken zijn. Bijvoorbeeld: de vochtigheid in de badkamer stijgt omdat er iemand doucht. Werkt alleen als je bij Opstaan een sensor koos.",
+        "data": {
+          "op_waarde_1": "Meting 1",
+          "op_grens_1": "Meting 1 telt als die hoger wordt dan",
+          "op_waarde_2": "Meting 2",
+          "op_grens_2": "Meting 2 telt als die hoger wordt dan"
+        },
+        "data_description": {
+          "op_waarde_1": "Mag leeg. Een sensor met een getal, bijvoorbeeld vochtigheid of stroomverbruik.",
+          "op_grens_1": "In de eenheid van de sensor. Doet niets als meting 1 leeg is.",
+          "op_waarde_2": "Mag leeg. Werkt net als meting 1.",
+          "op_grens_2": "In de eenheid van de sensor. Doet niets als meting 2 leeg is."
+        }
+      },
+      "sirenes": {
+        "title": "6 van 9 · Alarm gaat af: sirenes",
+        "description": "Eerst een paar keer hard, dan een paar keer zacht. Blijft het alarm aan, dan gaan de sirenes later zacht verder tot je het uitzet. Geen sirene? Laat de keuze leeg.",
+        "data": {
+          "sirenes": "Sirenes",
+          "volumes": "Volumekeuze van de sirenes",
+          "volume_hard": "Hard volume",
+          "keer_hard": "Aantal keer hard",
+          "volume_zacht": "Zacht volume",
+          "keer_zacht": "Aantal keer zacht",
+          "sirene_aan": "Zo lang loeit de sirene per keer",
+          "sirene_uit": "Stilte tussen twee keer",
+          "herhaal_na": "Zacht verdergaan na"
+        },
+        "data_description": {
+          "sirenes": "De sirene zelf, of de schakelaar die hem laat loeien. In de lijst staan al je schakelaars; kies alleen die van een sirene.",
+          "volumes": "Mag leeg. De keuzelijst op je sirene waarmee je het volume instelt. Heet vaak \"volume\" of \"volume level\".",
+          "volume_hard": "Alleen nodig als je hierboven een volumekeuze koos. Neem een waarde die je sirene kent.",
+          "volume_zacht": "Alleen nodig als je hierboven een volumekeuze koos.",
+          "herhaal_na": "Als het alarm dan nog aan staat. Gerekend vanaf het moment dat het afging."
+        }
+      },
+      "lampen": {
+        "title": "7 van 9 · Alarm gaat af: lampen",
+        "description": "Kies welke lampen meedoen en wat ze doen zolang het alarm afgaat. Zet je het alarm uit, dan gaan ze vanzelf terug naar hoe ze voor het alarm waren. Niets kiezen? Dan doen de lampen niets.",
+        "data": {
+          "lampen": "Lampen die meedoen",
+          "lamplabels": "Of: alle lampen met dit label",
+          "lamp_gedrag": "Wat doen de lampen",
+          "lamp_kleur": "Kleur",
+          "lamp_helder": "Helderheid",
+          "knipper": "Knippertempo"
+        },
+        "data_description": {
+          "lampen": "Mag leeg als je hieronder een label kiest. Je kunt ook een groep of kamer kiezen.",
+          "lamplabels": "Mag leeg. Handig als je zelf in Home Assistant een label op je alarmlampen hebt gezet.",
+          "lamp_kleur": "Lampen zonder kleur doen mee in hun gewone licht.",
+          "knipper": "Zo lang zijn de lampen steeds aan, en daarna even lang uit."
+        }
+      },
+      "berichten": {
+        "title": "8 van 9 · Berichten",
+        "description": "Stuurt berichten naar telefoons, Telegram of andere ontvangers. Niemand kiezen? Dan komen er geen berichten.",
+        "data": {
+          "ontvangers": "Wie krijgt de berichten",
+          "vraag_uitzetten": "Bericht als het alarm afgaat",
+          "meld_status": "Bericht bij elk in- en uitschakelen",
+          "meld_opstaan": "Extra bericht als opstaan het alarm uitzette"
+        },
+        "data_description": {
+          "ontvangers": "Bijvoorbeeld een telefoon met de Home Assistant-app of iemand in Telegram.",
+          "vraag_uitzetten": "In Telegram staan er knoppen Ja en Nee bij om het alarm uit te zetten."
+        }
+      },
+      "schakelaar": {
+        "title": "9 van 9 · Knop bij het bed",
+        "description": "Eén keer drukken: lamp aan of uit. Twee keer: lamp gedimd aan. Lang indrukken: alarm aan voor de nacht, lampen uit en deuren op slot; staat het alarm al aan, dan gaat het uit. Geen knop? Laat alles leeg.",
+        "data": {
+          "knoppen": "Knop via Zigbee2MQTT",
+          "knop_events": "Of: knop van een ander merk",
+          "knop_lamp": "Lamp die bij de knop hoort",
+          "knop_kelvin": "Lichtkleur bij één keer drukken",
+          "knop_helder": "Helderheid bij één keer drukken",
+          "knop_dim": "Helderheid bij twee keer drukken",
+          "knop_lampen_uit": "Lampen die uitgaan als je gaat slapen",
+          "knop_sloten": "Sloten die op slot gaan als je gaat slapen"
+        },
+        "data_description": {
+          "knoppen": "Mag leeg. Kies het apparaat zelf. De knop moet de acties single, double en hold hebben.",
+          "knop_events": "Mag leeg. Bijvoorbeeld van Hue, Shelly, Matter of ZHA. Kan je knop geen dubbele druk doorgeven, dan werkt gedimd niet.",
+          "knop_lamp": "Verplicht als je een knop kiest. Deze lamp laat ook zien of het gelukt is: groen is alarm aan, rood is alarm uit, oranje is mislukt.",
+          "knop_kelvin": "2500 is warm wit, 5000 is koel wit.",
+          "knop_lampen_uit": "Mag leeg. Je kunt ook een groep of kamer kiezen.",
+          "knop_sloten": "Mag leeg. Alleen een slot dat open is, wordt op slot gedaan."
+        }
+      }
+    },
+    "error": {
+      "kies_een": "Kies personen of je eigen schakelaar, niet allebei.",
+      "geen_bevestiging": "Kies ook minstens één sensor waar je daarna komt.",
+      "geen_lamp": "Kies ook de lamp die bij de knop hoort."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Wat wil je wijzigen?",
+        "menu_options": {
+          "basis": "Je alarm",
+          "aanwezigheid": "Weg en thuis",
+          "opstaan": "Opstaan",
+          "opstaan_toilet": "Opstaan: toiletbezoek herkennen",
+          "opstaan_meting": "Opstaan: metingen",
+          "sirenes": "Alarm gaat af: sirenes",
+          "lampen": "Alarm gaat af: lampen",
+          "berichten": "Berichten",
+          "schakelaar": "Knop bij het bed"
+        }
+      },
+      "basis": {
+        "title": "Je alarm",
+        "description": "Kies het alarm dat je al in Home Assistant hebt, bijvoorbeeld van Alarmo. Deze integratie zet dat vanzelf aan en uit.",
+        "data": {
+          "paneel": "Alarmpaneel",
+          "code": "Alarmcode"
+        },
+        "data_description": {
+          "code": "Leeg laten bewaart de code die je eerder invulde."
+        }
+      },
+      "aanwezigheid": {
+        "title": "Weg en thuis",
+        "description": "Zet het alarm vanzelf aan als iedereen weg is, en uit als er iemand thuiskomt. Niets kiezen? Dan gebeurt dit niet.",
+        "data": {
+          "personen": "Personen die hier wonen",
+          "weg_na": "Alarm aan nadat iedereen zo lang weg is",
+          "niemand_thuis": "Of: eigen schakelaar voor \"niemand thuis\""
+        },
+        "data_description": {
+          "personen": "Aanbevolen. Kies iedereen die meetelt. Het alarm gaat aan als ze allemaal weg zijn. Een onbekende locatie telt niet als weg.",
+          "weg_na": "Voorkomt dat het alarm aangaat door een korte fout in de locatie van een telefoon. Geldt alleen voor personen.",
+          "niemand_thuis": "Mag leeg. Alleen als je geen personen kiest en zelf een schakelaar of sensor hebt die aan is als er niemand thuis is."
+        }
+      },
+      "opstaan": {
+        "title": "Opstaan",
+        "description": "Zet het nachtalarm uit als je opstaat. Daarvoor zijn twee tekens nodig: eerst beweging bij de slaapkamers, daarna beweging op een andere plek. Niets kiezen? Dan gebeurt dit niet.",
+        "data": {
+          "op_sensor": "Bewegingssensor bij de slaapkamers",
+          "op_bevestiging": "Sensoren waar je daarna komt",
+          "op_wachttijd": "Tijd tussen het eerste en tweede teken",
+          "op_vanaf": "Niet eerder dan",
+          "op_tot": "Niet later dan"
+        },
+        "data_description": {
+          "op_sensor": "De sensor waar je na het opstaan als eerste langs loopt. Bijvoorbeeld: de bewegingssensor op de overloop.",
+          "op_bevestiging": "Verplicht als je hierboven een sensor kiest. Eén ervan is genoeg. Bijvoorbeeld: bewegingssensor in de badkamer of de gang beneden, of een raam dat je 's ochtends opent.",
+          "op_wachttijd": "Komt er binnen deze tijd geen tweede teken, dan blijft het alarm aan.",
+          "op_vanaf": "Voor dit tijdstip gaat het alarm nooit uit door opstaan.",
+          "op_tot": "Na dit tijdstip gaat het alarm nooit uit door opstaan."
+        }
+      },
+      "opstaan_toilet": {
+        "title": "Opstaan: toiletbezoek herkennen",
+        "description": "Mag je overslaan. Met een sensor in het toilet is later in de ochtend één teken genoeg: beweging bij de slaapkamers zet het alarm dan uit, behalve als je alleen naar het toilet gaat.",
+        "data": {
+          "op_toilet": "Bewegingssensor in het toilet bij de slaapkamers",
+          "op_slim_vanaf": "Eén teken is genoeg vanaf",
+          "op_toilet_wacht": "Zo lang wachten op een toiletbezoek"
+        },
+        "data_description": {
+          "op_toilet": "Mag leeg. Leeg betekent: er zijn altijd twee tekens nodig.",
+          "op_slim_vanaf": "Let op: vanaf dit tijdstip zet iedereen die bij de slaapkamers loopt het alarm uit.",
+          "op_toilet_wacht": "Pas als het toilet na deze tijd stil bleef, gaat het alarm uit."
+        }
+      },
+      "opstaan_meting": {
+        "title": "Opstaan: metingen",
+        "description": "Mag je overslaan. Een meting kan ook het tweede teken zijn. Bijvoorbeeld: de vochtigheid in de badkamer stijgt omdat er iemand doucht. Werkt alleen als je bij Opstaan een sensor koos.",
+        "data": {
+          "op_waarde_1": "Meting 1",
+          "op_grens_1": "Meting 1 telt als die hoger wordt dan",
+          "op_waarde_2": "Meting 2",
+          "op_grens_2": "Meting 2 telt als die hoger wordt dan"
+        },
+        "data_description": {
+          "op_waarde_1": "Mag leeg. Een sensor met een getal, bijvoorbeeld vochtigheid of stroomverbruik.",
+          "op_grens_1": "In de eenheid van de sensor. Doet niets als meting 1 leeg is.",
+          "op_waarde_2": "Mag leeg. Werkt net als meting 1.",
+          "op_grens_2": "In de eenheid van de sensor. Doet niets als meting 2 leeg is."
+        }
+      },
+      "sirenes": {
+        "title": "Alarm gaat af: sirenes",
+        "description": "Eerst een paar keer hard, dan een paar keer zacht. Blijft het alarm aan, dan gaan de sirenes later zacht verder tot je het uitzet. Geen sirene? Laat de keuze leeg.",
+        "data": {
+          "sirenes": "Sirenes",
+          "volumes": "Volumekeuze van de sirenes",
+          "volume_hard": "Hard volume",
+          "keer_hard": "Aantal keer hard",
+          "volume_zacht": "Zacht volume",
+          "keer_zacht": "Aantal keer zacht",
+          "sirene_aan": "Zo lang loeit de sirene per keer",
+          "sirene_uit": "Stilte tussen twee keer",
+          "herhaal_na": "Zacht verdergaan na"
+        },
+        "data_description": {
+          "sirenes": "De sirene zelf, of de schakelaar die hem laat loeien. In de lijst staan al je schakelaars; kies alleen die van een sirene.",
+          "volumes": "Mag leeg. De keuzelijst op je sirene waarmee je het volume instelt. Heet vaak \"volume\" of \"volume level\".",
+          "volume_hard": "Alleen nodig als je hierboven een volumekeuze koos. Neem een waarde die je sirene kent.",
+          "volume_zacht": "Alleen nodig als je hierboven een volumekeuze koos.",
+          "herhaal_na": "Als het alarm dan nog aan staat. Gerekend vanaf het moment dat het afging."
+        }
+      },
+      "lampen": {
+        "title": "Alarm gaat af: lampen",
+        "description": "Kies welke lampen meedoen en wat ze doen zolang het alarm afgaat. Zet je het alarm uit, dan gaan ze vanzelf terug naar hoe ze voor het alarm waren. Niets kiezen? Dan doen de lampen niets.",
+        "data": {
+          "lampen": "Lampen die meedoen",
+          "lamplabels": "Of: alle lampen met dit label",
+          "lamp_gedrag": "Wat doen de lampen",
+          "lamp_kleur": "Kleur",
+          "lamp_helder": "Helderheid",
+          "knipper": "Knippertempo"
+        },
+        "data_description": {
+          "lampen": "Mag leeg als je hieronder een label kiest. Je kunt ook een groep of kamer kiezen.",
+          "lamplabels": "Mag leeg. Handig als je zelf in Home Assistant een label op je alarmlampen hebt gezet.",
+          "lamp_kleur": "Lampen zonder kleur doen mee in hun gewone licht.",
+          "knipper": "Zo lang zijn de lampen steeds aan, en daarna even lang uit."
+        }
+      },
+      "berichten": {
+        "title": "Berichten",
+        "description": "Stuurt berichten naar telefoons, Telegram of andere ontvangers. Niemand kiezen? Dan komen er geen berichten.",
+        "data": {
+          "ontvangers": "Wie krijgt de berichten",
+          "vraag_uitzetten": "Bericht als het alarm afgaat",
+          "meld_status": "Bericht bij elk in- en uitschakelen",
+          "meld_opstaan": "Extra bericht als opstaan het alarm uitzette"
+        },
+        "data_description": {
+          "ontvangers": "Bijvoorbeeld een telefoon met de Home Assistant-app of iemand in Telegram.",
+          "vraag_uitzetten": "In Telegram staan er knoppen Ja en Nee bij om het alarm uit te zetten."
+        }
+      },
+      "schakelaar": {
+        "title": "Knop bij het bed",
+        "description": "Eén keer drukken: lamp aan of uit. Twee keer: lamp gedimd aan. Lang indrukken: alarm aan voor de nacht, lampen uit en deuren op slot; staat het alarm al aan, dan gaat het uit. Geen knop? Laat alles leeg.",
+        "data": {
+          "knoppen": "Knop via Zigbee2MQTT",
+          "knop_events": "Of: knop van een ander merk",
+          "knop_lamp": "Lamp die bij de knop hoort",
+          "knop_kelvin": "Lichtkleur bij één keer drukken",
+          "knop_helder": "Helderheid bij één keer drukken",
+          "knop_dim": "Helderheid bij twee keer drukken",
+          "knop_lampen_uit": "Lampen die uitgaan als je gaat slapen",
+          "knop_sloten": "Sloten die op slot gaan als je gaat slapen"
+        },
+        "data_description": {
+          "knoppen": "Mag leeg. Kies het apparaat zelf. De knop moet de acties single, double en hold hebben.",
+          "knop_events": "Mag leeg. Bijvoorbeeld van Hue, Shelly, Matter of ZHA. Kan je knop geen dubbele druk doorgeven, dan werkt gedimd niet.",
+          "knop_lamp": "Verplicht als je een knop kiest. Deze lamp laat ook zien of het gelukt is: groen is alarm aan, rood is alarm uit, oranje is mislukt.",
+          "knop_kelvin": "2500 is warm wit, 5000 is koel wit.",
+          "knop_lampen_uit": "Mag leeg. Je kunt ook een groep of kamer kiezen.",
+          "knop_sloten": "Mag leeg. Alleen een slot dat open is, wordt op slot gedaan."
+        }
+      }
+    },
+    "error": {
+      "kies_een": "Kies personen of je eigen schakelaar, niet allebei.",
+      "geen_bevestiging": "Kies ook minstens één sensor waar je daarna komt.",
+      "geen_lamp": "Kies ook de lamp die bij de knop hoort."
+    }
+  },
+  "entity": {
+    "switch": {
+      "proefdraaien": {
+        "name": "Proefdraaien"
+      }
+    },
+    "binary_sensor": {
+      "ochtend_actief": {
+        "name": "Ochtend actief"
+      }
+    },
+    "sensor": {
+      "laatste_actie": {
+        "name": "Laatste actie"
+      }
+    }
+  },
+  "issues": {
+    "proef": {
+      "title": "Alarm Autopilot draait proef",
+      "description": "De integratie schrijft alleen op wat ze zou doen. Ze zet geen sirenes, lampen, sloten of alarm aan en stuurt geen berichten. Zet de schakelaar Proefdraaien uit om de regels echt te laten werken."
+    },
+    "ontbreekt": {
+      "title": "Alarm Autopilot mist gekozen onderdelen",
+      "description": "Deze onderdelen bestaan niet meer: {entiteiten}. Kies ze opnieuw via Instellingen > Apparaten en diensten > Alarm Autopilot > Configureren."
+    }
+  },
+  "selector": {
+    "lamp_gedrag": {
+      "options": {
+        "knipperen": "Knipperen in de gekozen kleur",
+        "vast": "Blijven aan in de gekozen kleur",
+        "alleen_aan": "Alleen aan, zonder kleur"
+      }
+    }
+  }
+}

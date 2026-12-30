@@ -1,0 +1,368 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "1 of 9 · Your alarm",
+        "description": "Choose the alarm you already have in Home Assistant, for example from Alarmo. This integration arms and disarms it for you.",
+        "data": {
+          "paneel": "Alarm panel",
+          "code": "Alarm code"
+        },
+        "data_description": {
+          "code": "The code that disarms this alarm. Can stay empty if your alarm needs no code. Stays in Home Assistant."
+        }
+      },
+      "aanwezigheid": {
+        "title": "2 of 9 · Away and home",
+        "description": "Arms the alarm when everyone has left and disarms it when someone comes home. Choose nothing to skip this.",
+        "data": {
+          "personen": "People who live here",
+          "weg_na": "Arm after everyone has been away for",
+          "niemand_thuis": "Or: your own \"nobody home\" switch"
+        },
+        "data_description": {
+          "personen": "Recommended. Choose everyone who counts. The alarm is armed when all of them are away. An unknown location does not count as away.",
+          "weg_na": "Prevents a short error in a phone location from arming the alarm. Only applies to people.",
+          "niemand_thuis": "Can stay empty. Only if you choose no people and have your own switch or sensor that is on when nobody is home."
+        }
+      },
+      "opstaan": {
+        "title": "3 of 9 · Getting up",
+        "description": "Disarms the night alarm when you get up. This takes two signs: first motion near the bedrooms, then motion somewhere else. Choose nothing to skip this.",
+        "data": {
+          "op_sensor": "Motion sensor near the bedrooms",
+          "op_bevestiging": "Sensors you reach next",
+          "op_wachttijd": "Time between the first and second sign",
+          "op_vanaf": "Not before",
+          "op_tot": "Not after"
+        },
+        "data_description": {
+          "op_sensor": "The sensor you pass first after getting up. For example: the motion sensor on the landing.",
+          "op_bevestiging": "Required if you chose a sensor above. One of them is enough. For example: the motion sensor in the bathroom or downstairs hall, or a window you open in the morning.",
+          "op_wachttijd": "If there is no second sign within this time, the alarm stays armed.",
+          "op_vanaf": "Before this time, getting up never disarms the alarm.",
+          "op_tot": "After this time, getting up never disarms the alarm."
+        }
+      },
+      "opstaan_toilet": {
+        "title": "4 of 9 · Getting up: recognise toilet visits",
+        "description": "You can skip this. With a sensor in the toilet, one sign is enough later in the morning: motion near the bedrooms then disarms the alarm, except when you only go to the toilet.",
+        "data": {
+          "op_toilet": "Motion sensor in the toilet near the bedrooms",
+          "op_slim_vanaf": "One sign is enough from",
+          "op_toilet_wacht": "Wait this long for a toilet visit"
+        },
+        "data_description": {
+          "op_toilet": "Can stay empty. Empty means two signs are always needed.",
+          "op_slim_vanaf": "Note: from this time, anyone walking near the bedrooms disarms the alarm.",
+          "op_toilet_wacht": "The alarm is only disarmed if the toilet stayed quiet for this time."
+        }
+      },
+      "opstaan_meting": {
+        "title": "5 of 9 · Getting up: measurements",
+        "description": "You can skip this. A measurement can also be the second sign. For example: bathroom humidity rises because someone showers. Only works if you chose a sensor at Getting up.",
+        "data": {
+          "op_waarde_1": "Measurement 1",
+          "op_grens_1": "Measurement 1 counts when it rises above",
+          "op_waarde_2": "Measurement 2",
+          "op_grens_2": "Measurement 2 counts when it rises above"
+        },
+        "data_description": {
+          "op_waarde_1": "Can stay empty. A sensor with a number, for example humidity or power use.",
+          "op_grens_1": "In the unit of the sensor. Does nothing if measurement 1 is empty.",
+          "op_waarde_2": "Can stay empty. Works like measurement 1.",
+          "op_grens_2": "In the unit of the sensor. Does nothing if measurement 2 is empty."
+        }
+      },
+      "sirenes": {
+        "title": "6 of 9 · Alarm goes off: sirens",
+        "description": "A few times loud first, then a few times soft. If the alarm stays on, the sirens continue softly later until you disarm it. No siren? Leave the choice empty.",
+        "data": {
+          "sirenes": "Sirens",
+          "volumes": "Volume setting of the sirens",
+          "volume_hard": "Loud volume",
+          "keer_hard": "Number of loud blasts",
+          "volume_zacht": "Soft volume",
+          "keer_zacht": "Number of soft blasts",
+          "sirene_aan": "Length of each blast",
+          "sirene_uit": "Silence between blasts",
+          "herhaal_na": "Continue softly after"
+        },
+        "data_description": {
+          "sirenes": "The siren itself, or the switch that makes it sound. The list shows all your switches; only choose the one of a siren.",
+          "volumes": "Can stay empty. The dropdown on your siren that sets its volume. Often called \"volume\" or \"volume level\".",
+          "volume_hard": "Only needed if you chose a volume setting above. Use a value your siren knows.",
+          "volume_zacht": "Only needed if you chose a volume setting above.",
+          "herhaal_na": "If the alarm is still on by then. Counted from the moment it went off."
+        }
+      },
+      "lampen": {
+        "title": "7 of 9 · Alarm goes off: lights",
+        "description": "Choose which lights take part and what they do while the alarm is going off. When you disarm, they return to how they were before the alarm. Choose nothing and the lights do nothing.",
+        "data": {
+          "lampen": "Lights that take part",
+          "lamplabels": "Or: all lights with this label",
+          "lamp_gedrag": "What the lights do",
+          "lamp_kleur": "Colour",
+          "lamp_helder": "Brightness",
+          "knipper": "Flash speed"
+        },
+        "data_description": {
+          "lampen": "Can stay empty if you choose a label below. You can also choose a group or room.",
+          "lamplabels": "Can stay empty. Handy if you gave your alarm lights a label in Home Assistant.",
+          "lamp_kleur": "Lights without colour take part in their normal light.",
+          "knipper": "How long the lights are on each time, and then off for just as long."
+        }
+      },
+      "berichten": {
+        "title": "8 of 9 · Messages",
+        "description": "Sends messages to phones, Telegram or other recipients. Choose nobody and no messages are sent.",
+        "data": {
+          "ontvangers": "Who gets the messages",
+          "vraag_uitzetten": "Message when the alarm goes off",
+          "meld_status": "Message on every arming and disarming",
+          "meld_opstaan": "Extra message when getting up disarmed the alarm"
+        },
+        "data_description": {
+          "ontvangers": "For example a phone with the Home Assistant app or someone in Telegram.",
+          "vraag_uitzetten": "In Telegram it has Yes and No buttons to disarm the alarm."
+        }
+      },
+      "schakelaar": {
+        "title": "9 of 9 · Bedside button",
+        "description": "Press once: light on or off. Twice: light on dimmed. Hold: arm for the night, lights off and doors locked; if the alarm is already on, it is disarmed. No button? Leave everything empty.",
+        "data": {
+          "knoppen": "Button through Zigbee2MQTT",
+          "knop_events": "Or: button of another brand",
+          "knop_lamp": "Light that belongs to the button",
+          "knop_kelvin": "Light colour for a single press",
+          "knop_helder": "Brightness for a single press",
+          "knop_dim": "Brightness for a double press",
+          "knop_lampen_uit": "Lights that turn off when you go to sleep",
+          "knop_sloten": "Locks that lock when you go to sleep"
+        },
+        "data_description": {
+          "knoppen": "Can stay empty. Choose the device itself. The button must have the actions single, double and hold.",
+          "knop_events": "Can stay empty. For example Hue, Shelly, Matter or ZHA. If your button cannot report a double press, dimmed does not work.",
+          "knop_lamp": "Required if you choose a button. This light also shows the result: green is armed, red is disarmed, orange is failed.",
+          "knop_kelvin": "2500 is warm white, 5000 is cool white.",
+          "knop_lampen_uit": "Can stay empty. You can also choose a group or room.",
+          "knop_sloten": "Can stay empty. Only a lock that is unlocked is locked."
+        }
+      }
+    },
+    "error": {
+      "kies_een": "Choose people or your own switch, not both.",
+      "geen_bevestiging": "Also choose at least one sensor you reach next.",
+      "geen_lamp": "Also choose the light that belongs to the button."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "What do you want to change?",
+        "menu_options": {
+          "basis": "Your alarm",
+          "aanwezigheid": "Away and home",
+          "opstaan": "Getting up",
+          "opstaan_toilet": "Getting up: recognise toilet visits",
+          "opstaan_meting": "Getting up: measurements",
+          "sirenes": "Alarm goes off: sirens",
+          "lampen": "Alarm goes off: lights",
+          "berichten": "Messages",
+          "schakelaar": "Bedside button"
+        }
+      },
+      "basis": {
+        "title": "Your alarm",
+        "description": "Choose the alarm you already have in Home Assistant, for example from Alarmo. This integration arms and disarms it for you.",
+        "data": {
+          "paneel": "Alarm panel",
+          "code": "Alarm code"
+        },
+        "data_description": {
+          "code": "Leave empty to keep the code you entered before."
+        }
+      },
+      "aanwezigheid": {
+        "title": "Away and home",
+        "description": "Arms the alarm when everyone has left and disarms it when someone comes home. Choose nothing to skip this.",
+        "data": {
+          "personen": "People who live here",
+          "weg_na": "Arm after everyone has been away for",
+          "niemand_thuis": "Or: your own \"nobody home\" switch"
+        },
+        "data_description": {
+          "personen": "Recommended. Choose everyone who counts. The alarm is armed when all of them are away. An unknown location does not count as away.",
+          "weg_na": "Prevents a short error in a phone location from arming the alarm. Only applies to people.",
+          "niemand_thuis": "Can stay empty. Only if you choose no people and have your own switch or sensor that is on when nobody is home."
+        }
+      },
+      "opstaan": {
+        "title": "Getting up",
+        "description": "Disarms the night alarm when you get up. This takes two signs: first motion near the bedrooms, then motion somewhere else. Choose nothing to skip this.",
+        "data": {
+          "op_sensor": "Motion sensor near the bedrooms",
+          "op_bevestiging": "Sensors you reach next",
+          "op_wachttijd": "Time between the first and second sign",
+          "op_vanaf": "Not before",
+          "op_tot": "Not after"
+        },
+        "data_description": {
+          "op_sensor": "The sensor you pass first after getting up. For example: the motion sensor on the landing.",
+          "op_bevestiging": "Required if you chose a sensor above. One of them is enough. For example: the motion sensor in the bathroom or downstairs hall, or a window you open in the morning.",
+          "op_wachttijd": "If there is no second sign within this time, the alarm stays armed.",
+          "op_vanaf": "Before this time, getting up never disarms the alarm.",
+          "op_tot": "After this time, getting up never disarms the alarm."
+        }
+      },
+      "opstaan_toilet": {
+        "title": "Getting up: recognise toilet visits",
+        "description": "You can skip this. With a sensor in the toilet, one sign is enough later in the morning: motion near the bedrooms then disarms the alarm, except when you only go to the toilet.",
+        "data": {
+          "op_toilet": "Motion sensor in the toilet near the bedrooms",
+          "op_slim_vanaf": "One sign is enough from",
+          "op_toilet_wacht": "Wait this long for a toilet visit"
+        },
+        "data_description": {
+          "op_toilet": "Can stay empty. Empty means two signs are always needed.",
+          "op_slim_vanaf": "Note: from this time, anyone walking near the bedrooms disarms the alarm.",
+          "op_toilet_wacht": "The alarm is only disarmed if the toilet stayed quiet for this time."
+        }
+      },
+      "opstaan_meting": {
+        "title": "Getting up: measurements",
+        "description": "You can skip this. A measurement can also be the second sign. For example: bathroom humidity rises because someone showers. Only works if you chose a sensor at Getting up.",
+        "data": {
+          "op_waarde_1": "Measurement 1",
+          "op_grens_1": "Measurement 1 counts when it rises above",
+          "op_waarde_2": "Measurement 2",
+          "op_grens_2": "Measurement 2 counts when it rises above"
+        },
+        "data_description": {
+          "op_waarde_1": "Can stay empty. A sensor with a number, for example humidity or power use.",
+          "op_grens_1": "In the unit of the sensor. Does nothing if measurement 1 is empty.",
+          "op_waarde_2": "Can stay empty. Works like measurement 1.",
+          "op_grens_2": "In the unit of the sensor. Does nothing if measurement 2 is empty."
+        }
+      },
+      "sirenes": {
+        "title": "Alarm goes off: sirens",
+        "description": "A few times loud first, then a few times soft. If the alarm stays on, the sirens continue softly later until you disarm it. No siren? Leave the choice empty.",
+        "data": {
+          "sirenes": "Sirens",
+          "volumes": "Volume setting of the sirens",
+          "volume_hard": "Loud volume",
+          "keer_hard": "Number of loud blasts",
+          "volume_zacht": "Soft volume",
+          "keer_zacht": "Number of soft blasts",
+          "sirene_aan": "Length of each blast",
+          "sirene_uit": "Silence between blasts",
+          "herhaal_na": "Continue softly after"
+        },
+        "data_description": {
+          "sirenes": "The siren itself, or the switch that makes it sound. The list shows all your switches; only choose the one of a siren.",
+          "volumes": "Can stay empty. The dropdown on your siren that sets its volume. Often called \"volume\" or \"volume level\".",
+          "volume_hard": "Only needed if you chose a volume setting above. Use a value your siren knows.",
+          "volume_zacht": "Only needed if you chose a volume setting above.",
+          "herhaal_na": "If the alarm is still on by then. Counted from the moment it went off."
+        }
+      },
+      "lampen": {
+        "title": "Alarm goes off: lights",
+        "description": "Choose which lights take part and what they do while the alarm is going off. When you disarm, they return to how they were before the alarm. Choose nothing and the lights do nothing.",
+        "data": {
+          "lampen": "Lights that take part",
+          "lamplabels": "Or: all lights with this label",
+          "lamp_gedrag": "What the lights do",
+          "lamp_kleur": "Colour",
+          "lamp_helder": "Brightness",
+          "knipper": "Flash speed"
+        },
+        "data_description": {
+          "lampen": "Can stay empty if you choose a label below. You can also choose a group or room.",
+          "lamplabels": "Can stay empty. Handy if you gave your alarm lights a label in Home Assistant.",
+          "lamp_kleur": "Lights without colour take part in their normal light.",
+          "knipper": "How long the lights are on each time, and then off for just as long."
+        }
+      },
+      "berichten": {
+        "title": "Messages",
+        "description": "Sends messages to phones, Telegram or other recipients. Choose nobody and no messages are sent.",
+        "data": {
+          "ontvangers": "Who gets the messages",
+          "vraag_uitzetten": "Message when the alarm goes off",
+          "meld_status": "Message on every arming and disarming",
+          "meld_opstaan": "Extra message when getting up disarmed the alarm"
+        },
+        "data_description": {
+          "ontvangers": "For example a phone with the Home Assistant app or someone in Telegram.",
+          "vraag_uitzetten": "In Telegram it has Yes and No buttons to disarm the alarm."
+        }
+      },
+      "schakelaar": {
+        "title": "Bedside button",
+        "description": "Press once: light on or off. Twice: light on dimmed. Hold: arm for the night, lights off and doors locked; if the alarm is already on, it is disarmed. No button? Leave everything empty.",
+        "data": {
+          "knoppen": "Button through Zigbee2MQTT",
+          "knop_events": "Or: button of another brand",
+          "knop_lamp": "Light that belongs to the button",
+          "knop_kelvin": "Light colour for a single press",
+          "knop_helder": "Brightness for a single press",
+          "knop_dim": "Brightness for a double press",
+          "knop_lampen_uit": "Lights that turn off when you go to sleep",
+          "knop_sloten": "Locks that lock when you go to sleep"
+        },
+        "data_description": {
+          "knoppen": "Can stay empty. Choose the device itself. The button must have the actions single, double and hold.",
+          "knop_events": "Can stay empty. For example Hue, Shelly, Matter or ZHA. If your button cannot report a double press, dimmed does not work.",
+          "knop_lamp": "Required if you choose a button. This light also shows the result: green is armed, red is disarmed, orange is failed.",
+          "knop_kelvin": "2500 is warm white, 5000 is cool white.",
+          "knop_lampen_uit": "Can stay empty. You can also choose a group or room.",
+          "knop_sloten": "Can stay empty. Only a lock that is unlocked is locked."
+        }
+      }
+    },
+    "error": {
+      "kies_een": "Choose people or your own switch, not both.",
+      "geen_bevestiging": "Also choose at least one sensor you reach next.",
+      "geen_lamp": "Also choose the light that belongs to the button."
+    }
+  },
+  "entity": {
+    "switch": {
+      "proefdraaien": {
+        "name": "Dry run"
+      }
+    },
+    "binary_sensor": {
+      "ochtend_actief": {
+        "name": "Morning active"
+      }
+    },
+    "sensor": {
+      "laatste_actie": {
+        "name": "Last action"
+      }
+    }
+  },
+  "issues": {
+    "proef": {
+      "title": "Alarm Autopilot is in dry run",
+      "description": "The integration only records what it would do. It does not control sirens, lights, locks or the alarm and sends no messages. Turn off the Dry run switch to make the rules work for real."
+    },
+    "ontbreekt": {
+      "title": "Alarm Autopilot is missing chosen items",
+      "description": "These items no longer exist: {entiteiten}. Choose them again under Settings > Devices & services > Alarm Autopilot > Configure."
+    }
+  },
+  "selector": {
+    "lamp_gedrag": {
+      "options": {
+        "knipperen": "Flash in the chosen colour",
+        "vast": "Stay on in the chosen colour",
+        "alleen_aan": "Only on, without colour"
+      }
+    }
+  }
+}

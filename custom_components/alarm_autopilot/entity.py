@@ -22,7 +22,7 @@ class RegelsEntity(Entity):
         self._attr_unique_id = f"{regels.entry.entry_id}_{sleutel}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, regels.entry.entry_id)},
-            name="Alarmregels",
+            name="Alarm Autopilot",
             entry_type=DeviceEntryType.SERVICE,
         )
 

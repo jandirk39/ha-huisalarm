@@ -4,7 +4,7 @@ import asyncio
 
 import pytest
 
-from custom_components.alarmregels import regels as regels_module
+from custom_components.alarm_autopilot import regels as regels_module
 
 
 @pytest.fixture(autouse=True)

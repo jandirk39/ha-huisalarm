@@ -1,6 +1,6 @@
 {
-  "domain": "alarmregels",
-  "name": "Alarmregels",
+  "domain": "alarm_autopilot",
+  "name": "Alarm Autopilot",
   "after_dependencies": ["mqtt", "telegram_bot"],
   "codeowners": ["@jandirk39"],
   "config_flow": true,
@@ -10,5 +10,5 @@
   "issue_tracker": "https://github.com/jandirk39/ha-huisalarm/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.2.0"
+  "version": "0.3.0"
 }

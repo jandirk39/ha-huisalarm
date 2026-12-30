@@ -1,4 +1,4 @@
-"""Alarmregels: vaste regels rond een bestaand alarmpaneel."""
+"""Alarm Autopilot: vaste regels rond een bestaand alarmpaneel."""
 
 from __future__ import annotations
 
@@ -9,10 +9,10 @@ from homeassistant.helpers.start import async_at_started
 from .const import PLATFORMS
 from .regels import Regels
 
-type AlarmregelsEntry = ConfigEntry[Regels]
+type AutopilotEntry = ConfigEntry[Regels]
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: AlarmregelsEntry) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: AutopilotEntry) -> bool:
     """Start de regels zodra Home Assistant helemaal draait."""
     regels = Regels(hass, entry)
     await regels.async_laad()
@@ -26,7 +26,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: AlarmregelsEntry) -> boo
     return True
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: AlarmregelsEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: AutopilotEntry) -> bool:
     """Stop de regels. Een lopende sirene gaat uit."""
     if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         return False
@@ -34,6 +34,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: AlarmregelsEntry) -> bo
     return True
 
 
-async def async_remove_entry(hass: HomeAssistant, entry: AlarmregelsEntry) -> None:
+async def async_remove_entry(hass: HomeAssistant, entry: AutopilotEntry) -> None:
     """Ruim de opgeslagen gegevens op."""
     await Regels(hass, entry).async_verwijder()

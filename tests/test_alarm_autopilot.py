@@ -19,10 +19,10 @@ from homeassistant.components.light import (
 from homeassistant.components.telegram_bot import services as tg
 from homeassistant.core import SupportsResponse
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import config_validation as cv, device_registry as dr, issue_registry as ir
+from homeassistant.helpers import config_validation as cv, device_registry as dr, entity_registry as er, issue_registry as ir
 from homeassistant.setup import async_setup_component
 
-DOMEIN = "alarmregels"
+DOMEIN = "alarm_autopilot"
 # De echte controles van Home Assistant op de gegevens van een actie.
 SCHEMAS = {
     ("light", "turn_on"): cv.make_entity_service_schema(LIGHT_TURN_ON_SCHEMA),
@@ -55,6 +55,12 @@ class Huis:
         self.acties = []
         self.stuk = set()
         hass.data["namaakhuis"] = self
+        hass.config.language = "nl"
+        # Alleen Telegram-ontvangers staan zo in het register.
+        for naam in ("een", "twee"):
+            er.async_get(hass).async_get_or_create(
+                "notify", "telegram_bot", naam, suggested_object_id=naam
+            )
         self.paneel_doet_het = True
         for d, a in (
             ("alarm_control_panel", "alarm_disarm"),
@@ -191,7 +197,7 @@ async def test_alarm_verloop(hass, huis, snel):
     volumes = [d["option"] for d in huis.van("select.select_option")]
     assert volumes == ["max", "low"]
     assert len(huis.van("switch.turn_on")) == 6
-    assert huis.van("light.turn_on")[0]["color_name"] == "red"
+    assert tuple(huis.van("light.turn_on")[0]["rgb_color"]) == (255, 0, 0)
     assert len(huis.van("telegram_bot.send_message")) == 2
     assert max(snel) > 1000
 
@@ -200,15 +206,8 @@ async def test_alarm_verloop(hass, huis, snel):
     await _rust(hass)
     namen = [n for n, _ in huis.acties]
     assert "switch.turn_off" in namen
-    laatste = huis.van("light.turn_on")
-    assert laatste == [
-        {
-            "entity_id": ["light.a"],
-            "color_temp_kelvin": 2500,
-            "brightness_pct": 60,
-            "transition": 0,
-        }
-    ]
+    # De lamp was voor het alarm uit en is dat nu weer.
+    assert [n for n in namen if n.startswith("light.")][-1] == "light.turn_off"
     assert len(huis.van("telegram_bot.edit_message")) == 2
     huis.acties.clear()
     await _rust(hass, 0.1)
@@ -260,6 +259,106 @@ async def test_sirene_entiteiten(hass, huis, snel):
     assert huis.van("siren.turn_off") and huis.van("switch.turn_off")
 
 
+async def _lampen(hass, huis):
+    """Vier lampen in verschillende standen, waarvan twee in een groep."""
+    kleur = {"color_mode": "hs", "brightness": 120, "hs_color": (30.0, 80.0)}
+    warm = {"color_mode": "color_temp", "brightness": 50, "color_temp_kelvin": 2700}
+    hass.states.async_set("light.a", "on", kleur)
+    hass.states.async_set("light.b", "off")
+    hass.states.async_set("light.c", "on", warm)
+    hass.states.async_set("light.d", "on", {"color_mode": "onoff"})
+    hass.states.async_set("light.groep", "on", {"entity_id": ["light.b", "light.c"]})
+    return {"lampen": ["light.a", "light.groep", "light.d"]}
+
+
+TERUG = {
+    "light.a": {"brightness": 120, "hs_color": (30.0, 80.0)},
+    "light.c": {"brightness": 50, "color_temp_kelvin": 2700},
+    "light.d": {},
+}
+
+
+@pytest.mark.parametrize("gedrag", ["knipperen", "vast", "alleen_aan"])
+async def test_lampen_gedrag_en_terug(hass, huis, snel, gedrag):
+    extra = await _lampen(hass, huis)
+    huis.zet(PANEEL, "armed_away")
+    entry = await _start(hass, **extra, lamp_gedrag=gedrag, lamp_kleur=[0, 0, 255])
+    huis.zet(PANEEL, "triggered")
+    await _rust(hass)
+    aan = huis.van("light.turn_on")
+    assert aan[0]["entity_id"] == extra["lampen"]
+    if gedrag == "alleen_aan":
+        assert "rgb_color" not in aan[0]
+    else:
+        assert tuple(aan[0]["rgb_color"]) == (0, 0, 255)
+    assert (len(aan) > 3) == (gedrag == "knipperen")
+    # De lampen melden nu de alarmkleur; dat mag de bewaarde stand niet raken.
+    hass.states.async_set("light.a", "off")
+    huis.zet(PANEEL, "unavailable")
+    await _rust(hass)
+    huis.zet(PANEEL, "triggered")
+    await _rust(hass)
+    huis.acties.clear()
+    huis.zet(PANEEL, "disarmed")
+    await hass.async_block_till_done()
+    huis.acties = [a for a in huis.acties if a[0].startswith("light.")]
+    await asyncio.sleep(0.001)
+    await _rust(hass)
+    laatste = {}
+    for naam, data in huis.acties:
+        if naam.startswith("light."):
+            for lamp in data["entity_id"]:
+                laatste[lamp] = (naam, data)
+    assert laatste["light.b"][0] == "light.turn_off"
+    for lamp, licht in TERUG.items():
+        naam, data = laatste[lamp]
+        assert naam == "light.turn_on"
+        assert {k: v for k, v in data.items() if k not in ("entity_id", "transition")} == licht
+    assert entry.runtime_data._lampen_voor == {}
+
+
+async def test_lampen_terug_na_herstart(hass, huis, snel, hass_storage):
+    extra = await _lampen(hass, huis)
+    huis.zet(PANEEL, "armed_away")
+    entry = await _start(hass, **extra)
+    huis.zet(PANEEL, "triggered")
+    await _rust(hass)
+    # Dit staat al op schijf voordat er iets misgaat.
+    bewaard = json.loads(
+        json.dumps(hass_storage[f"{DOMEIN}.{entry.entry_id}"]["data"])
+    )
+    assert bewaard["lampen_voor"]["light.b"] == {"aan": False}
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    hass_storage[f"{DOMEIN}.{entry.entry_id}"]["data"] = bewaard
+    for lamp in "abcd":
+        hass.states.async_set(f"light.{lamp}", "on", {"color_mode": "rgb"})
+    huis.zet(PANEEL, "disarmed")
+    huis.acties.clear()
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await _rust(hass)
+    aan = {d["entity_id"][0]: d for d in huis.van("light.turn_on")}
+    assert set(aan) == set(TERUG)
+    assert aan["light.c"]["color_temp_kelvin"] == 2700
+    assert huis.van("light.turn_off")[0]["entity_id"] == ["light.b"]
+    assert entry.runtime_data._lampen_voor == {}
+
+
+async def test_nieuw_alarm_tijdens_terugzetten(hass, huis, snel):
+    """De stand van voor het eerste alarm blijft gelden."""
+    extra = await _lampen(hass, huis)
+    huis.zet(PANEEL, "armed_away")
+    entry = await _start(hass, **extra)
+    huis.zet(PANEEL, "triggered")
+    await _rust(hass)
+    voor = dict(entry.runtime_data._lampen_voor)
+    assert set(voor) == {"light.a", "light.b", "light.c", "light.d"}
+    huis.zet(PANEEL, "disarmed")
+    huis.zet("light.a", "off")
+    huis.zet(PANEEL, "triggered")
+    await _rust(hass)
+    assert entry.runtime_data._lampen_voor == voor
+
+
 async def test_een_ontvanger_stuk(hass, huis, snel):
     huis.stuk.add("notify.een")
     huis.zet(PANEEL, "armed_away")
@@ -279,7 +378,7 @@ async def test_telegram_ja_en_nee(hass, huis, snel):
     assert hass.states.get(PANEEL).state == "triggered"
     hass.bus.async_fire(
         "telegram_callback",
-        {"id": "1", "data": "/alarmregels_ja", "bot": {"config_entry_id": "b"}},
+        {"id": "1", "data": "/alarm_autopilot_ja", "bot": {"config_entry_id": "b"}},
     )
     await _rust(hass)
     assert hass.states.get(PANEEL).state == "disarmed"
@@ -293,7 +392,7 @@ async def test_telegram_nee(hass, huis, snel):
     await _start(hass)
     huis.zet(PANEEL, "triggered")
     await _rust(hass)
-    hass.bus.async_fire("telegram_callback", {"id": "1", "data": "/alarmregels_nee"})
+    hass.bus.async_fire("telegram_callback", {"id": "1", "data": "/alarm_autopilot_nee"})
     await _rust(hass)
     assert hass.states.get(PANEEL).state == "triggered"
     assert len(huis.van("telegram_bot.edit_message")) == 2
@@ -309,7 +408,7 @@ async def test_code_lekt_nooit(hass, huis, snel, caplog):
     assert "niet gelukt" in " ".join(r["wat"] for r in entry.runtime_data.recent)
     eigen = [r.getMessage() for r in caplog.records if DOMEIN in r.name]
     assert CODE not in " ".join(eigen) + str(list(entry.runtime_data.recent))
-    from custom_components.alarmregels.diagnostics import (
+    from custom_components.alarm_autopilot.diagnostics import (
         async_get_config_entry_diagnostics,
     )
 
@@ -517,13 +616,19 @@ async def test_eigen_tijden_uit_het_menu(hass, huis, snel, freezer):
         {
             "op_sensor": "binary_sensor.overloop",
             "op_bevestiging": ["binary_sensor.badkamer"],
-            "op_toilet": ["binary_sensor.toilet"],
             "op_vanaf": "07:00:00",
             "op_tot": "09:00:00",
-            "op_slim_vanaf": "08:00:00",
         },
     )
     assert klaar["type"] == "create_entry"
+    menu = await hass.config_entries.options.async_init(entry.entry_id)
+    vorm = await hass.config_entries.options.async_configure(
+        menu["flow_id"], {"next_step_id": "opstaan_toilet"}
+    )
+    await hass.config_entries.options.async_configure(
+        vorm["flow_id"],
+        {"op_toilet": ["binary_sensor.toilet"], "op_slim_vanaf": "08:00:00"},
+    )
     await hass.async_block_till_done()
 
     await entry.runtime_data.async_zet_proef(False)
@@ -621,13 +726,13 @@ async def test_schakelaar(hass, huis, snel, knop):
 async def test_proef_doet_niets(hass, huis, snel):
     huis.zet(PANEEL, "armed_away")
     entry = await _start(hass, proef=True)
-    assert hass.states.get("switch.alarmregels_proefdraaien") or [
-        s for s in hass.states.async_all("switch") if s.entity_id.startswith("switch.alarmregels")
+    assert hass.states.get("switch.alarm_autopilot_proefdraaien") or [
+        s for s in hass.states.async_all("switch") if s.entity_id.startswith("switch.alarm_autopilot")
     ]
     huis.zet(PANEEL, "triggered")
     await _rust(hass, 0.1)
     huis.zet("switch.weg", "on")
-    hass.bus.async_fire("telegram_callback", {"id": "1", "data": "/alarmregels_ja"})
+    hass.bus.async_fire("telegram_callback", {"id": "1", "data": "/alarm_autopilot_ja"})
     await _rust(hass)
     huis.zet(PANEEL, "disarmed")
     await _rust(hass)
@@ -726,7 +831,14 @@ async def test_eerste_keer_en_later_wijzigen(hass, huis):
             "op_bevestiging": ["binary_sensor.badkamer"],
         },
     )
-    for naam in ("afgaan", "telegram", "schakelaar"):
+    for naam in (
+        "opstaan_toilet",
+        "opstaan_meting",
+        "sirenes",
+        "lampen",
+        "berichten",
+        "schakelaar",
+    ):
         assert stap["step_id"] == naam
         stap = await hass.config_entries.flow.async_configure(stap["flow_id"], {})
     assert stap["type"] == "create_entry"
@@ -750,7 +862,7 @@ async def test_eerste_keer_en_later_wijzigen(hass, huis):
         menu["flow_id"], {"next_step_id": "opstaan"}
     )
     await hass.config_entries.options.async_configure(
-        vorm["flow_id"], {"op_toilet": [], "op_wachttijd": 5}
+        vorm["flow_id"], {"op_wachttijd": 5}
     )
     await hass.async_block_till_done()
     assert entry.options["op_wachttijd"] == 5
@@ -759,11 +871,105 @@ async def test_eerste_keer_en_later_wijzigen(hass, huis):
 
 
 def test_vertalingen_compleet():
-    from custom_components.alarmregels.config_flow import ONDERDELEN
+    from custom_components.alarm_autopilot.config_flow import ONDERDELEN
 
-    map_ = Path(__file__).parents[1] / "custom_components/alarmregels/translations"
+    map_ = Path(__file__).parents[1] / "custom_components/alarm_autopilot/translations"
     for taal in ("nl", "en"):
         tekst = json.loads((map_ / f"{taal}.json").read_text())
         for deel, velden in ONDERDELEN.items():
             for soort in ("config", "options"):
                 assert set(tekst[soort]["step"][deel]["data"]) == set(velden)
+
+
+def test_engelse_vertaling_compleet():
+    """Elke tekst voor de gebruiker in regels.py heeft een Engelse versie."""
+    import ast
+
+    from custom_components.alarm_autopilot import teksten
+
+    bron = Path(__file__).parents[1] / "custom_components/alarm_autopilot/regels.py"
+    boom = ast.parse(bron.read_text())
+    gevonden = set()
+    for node in ast.walk(boom):
+        if not isinstance(node, ast.Call):
+            continue
+        naam = getattr(node.func, "attr", "")
+        if naam in ("_t", "_log", "_uitschakelen", "_paneel_actie", "_lamp", "_doe", "_toon"):
+            for arg in [*node.args, *(k.value for k in node.keywords)]:
+                delen = [arg.body, arg.orelse] if isinstance(arg, ast.IfExp) else [arg]
+                gevonden |= {
+                    d.value
+                    for d in delen
+                    if isinstance(d, ast.Constant)
+                    and isinstance(d.value, str)
+                    and (" " in d.value or naam in ("_t", "_log"))
+                }
+        elif getattr(node.func, "id", "") == "_toon":
+            gevonden |= {a.value for a in node.args if isinstance(a, ast.Constant)}
+    assert gevonden == set(teksten.ENGELS)
+
+
+# ---------- buiten Telegram, andere taal, andere knoppen ----------
+
+
+async def test_gewone_ontvanger_en_engels(hass, huis, snel):
+    hass.services.async_register("notify", "send_message", huis._actie)
+    hass.config.language = "en"
+    huis.zet("notify.telefoon", "unknown")
+    huis.zet(PANEEL, "armed_away")
+    entry = await _start(hass, ontvangers=["notify.een", "notify.telefoon"])
+    huis.zet(PANEEL, "triggered")
+    await _rust(hass)
+    (telegram,) = huis.van("telegram_bot.send_message")
+    assert telegram["entity_id"] == ["notify.een"]
+    assert "do you want to disarm" in telegram["message"]
+    (telefoon,) = huis.van("notify.send_message")
+    assert telefoon["entity_id"] == "notify.telefoon"
+    assert telefoon["message"] == "🚨 The alarm was triggered."
+    assert "inline_keyboard" not in telefoon
+    assert any(r["wat"] == "Lights are flashing" for r in entry.runtime_data.recent)
+    huis.zet(PANEEL, "disarmed")
+    await _rust(hass)
+    assert "disarmed at" in huis.van("notify.send_message")[-1]["message"]
+
+
+HUE = ["initial_press", "repeat", "short_release", "long_press", "long_release"]
+STANDAARD_KNOP = ["single_press", "multi_press", "long_press_start", "long_press_end"]
+
+
+@pytest.mark.parametrize("soorten", [HUE, STANDAARD_KNOP])
+async def test_knop_van_ander_merk(hass, huis, snel, soorten):
+    teller = iter(range(10, 60))
+
+    async def druk(soort, **extra):
+        huis.acties.clear()
+        hass.states.async_set(
+            "event.knop",
+            f"2026-01-15T10:00:{next(teller)}.000+00:00",
+            {"event_types": soorten, "event_type": soort, **extra},
+        )
+        await _rust(hass)
+
+    hass.states.async_set("event.knop", "unavailable")
+    await _start(hass, knop_events=["event.knop"])
+    enkel, lang = (
+        ("short_release", "long_press")
+        if soorten is HUE
+        else ("single_press", "long_press_start")
+    )
+    await druk(enkel)  # terug na een storing: geen druk
+    assert huis.acties == []
+    await druk(enkel)
+    assert len(huis.van("light.toggle")) == 1
+    for niets in ("initial_press", "long_release", "long_press_end"):
+        await druk(niets)
+        assert huis.acties == []
+    if soorten is STANDAARD_KNOP:
+        await druk("multi_press", press_count=3)
+        assert huis.acties == []
+        await druk("multi_press", press_count=2)
+        assert huis.van("light.turn_on")[0]["brightness_pct"] == 10
+    await druk(lang)
+    assert hass.states.get(PANEEL).state == "armed_home"
+    await druk(lang)
+    assert hass.states.get(PANEEL).state == "disarmed"

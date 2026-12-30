@@ -47,7 +47,11 @@ VOLUME = s.SelectSelector(
 )
 CODE_VELD = s.TextSelector(s.TextSelectorConfig(type=s.TextSelectorType.PASSWORD))
 
-# Per onderdeel de velden. Wat in STANDAARD staat is verplicht en vooraf ingevuld,
+BEWEGING = ["motion", "occupancy", "presence"]
+OPENING = ["door", "window", "opening"]
+BEWEEGSENSOR = _entiteit("binary_sensor", True, device_class=BEWEGING)
+
+# Per scherm de velden. Wat in STANDAARD staat is verplicht en vooraf ingevuld,
 # de rest mag leeg blijven. Een leeg onderdeel doet niets.
 ONDERDELEN: dict[str, dict[str, Any]] = {
     "aanwezigheid": {
@@ -56,37 +60,52 @@ ONDERDELEN: dict[str, dict[str, Any]] = {
         c.NIEMAND_THUIS: _entiteit(["switch", "input_boolean", "binary_sensor"]),
     },
     "opstaan": {
-        c.OP_SENSOR: _entiteit("binary_sensor"),
-        c.OP_BEVESTIGING: _entiteit("binary_sensor", True),
+        c.OP_SENSOR: _entiteit("binary_sensor", device_class=BEWEGING),
+        c.OP_BEVESTIGING: _entiteit(
+            "binary_sensor", True, device_class=[*BEWEGING, *OPENING]
+        ),
+        c.OP_WACHTTIJD: _getal(1, 120, 1, "min"),
+        c.OP_VANAF: s.TimeSelector(),
+        c.OP_TOT: s.TimeSelector(),
+    },
+    "opstaan_toilet": {
+        c.OP_TOILET: BEWEEGSENSOR,
+        c.OP_SLIM_VANAF: s.TimeSelector(),
+        c.OP_TOILET_WACHT: _getal(3, 60, 1, "s"),
+    },
+    "opstaan_meting": {
         c.OP_WAARDE_1: _entiteit(["sensor", "input_number"]),
         c.OP_GRENS_1: _getal(-1000, 100000, 0.1),
         c.OP_WAARDE_2: _entiteit(["sensor", "input_number"]),
         c.OP_GRENS_2: _getal(-1000, 100000, 0.1),
-        c.OP_VANAF: s.TimeSelector(),
-        c.OP_TOT: s.TimeSelector(),
-        c.OP_WACHTTIJD: _getal(1, 120, 1, "min"),
-        c.OP_TOILET: _entiteit("binary_sensor", True),
-        c.OP_SLIM_VANAF: s.TimeSelector(),
-        c.OP_TOILET_WACHT: _getal(3, 60, 1, "s"),
     },
-    "afgaan": {
+    "sirenes": {
         c.SIRENES: _entiteit(["siren", "switch"], True),
         c.VOLUMES: _entiteit("select", True),
         c.VOLUME_HARD: VOLUME,
-        c.KEER_HARD: _getal(0, 50),
+        c.KEER_HARD: _getal(0, 50, 1, "×"),
         c.VOLUME_ZACHT: VOLUME,
-        c.KEER_ZACHT: _getal(0, 50),
+        c.KEER_ZACHT: _getal(0, 50, 1, "×"),
         c.SIRENE_AAN: _getal(1, 300, 1, "s"),
         c.SIRENE_UIT: _getal(1, 300, 1, "s"),
         c.HERHAAL_NA: _getal(1, 240, 1, "min"),
+    },
+    "lampen": {
         c.LAMPEN: _entiteit("light", True),
         c.LAMPLABELS: s.LabelSelector(s.LabelSelectorConfig(multiple=True)),
+        c.LAMP_GEDRAG: s.SelectSelector(
+            s.SelectSelectorConfig(
+                options=[c.LAMP_KNIPPER, c.LAMP_VAST, c.LAMP_WIT],
+                translation_key=c.LAMP_GEDRAG,
+                mode=s.SelectSelectorMode.LIST,
+            )
+        ),
+        c.LAMP_KLEUR: s.ColorRGBSelector(),
+        c.LAMP_HELDER: _getal(1, 100, 1, "%"),
         c.KNIPPER: _getal(0.3, 10, 0.1, "s"),
-        c.NA_KELVIN: _getal(1500, 9000, 1, "K"),
-        c.NA_HELDERHEID: _getal(1, 100, 1, "%"),
     },
-    "telegram": {
-        c.ONTVANGERS: _entiteit("notify", True, integration="telegram_bot"),
+    "berichten": {
+        c.ONTVANGERS: _entiteit("notify", True),
         c.VRAAG_UITZETTEN: s.BooleanSelector(),
         c.MELD_STATUS: s.BooleanSelector(),
         c.MELD_OPSTAAN: s.BooleanSelector(),
@@ -95,6 +114,7 @@ ONDERDELEN: dict[str, dict[str, Any]] = {
         c.KNOPPEN: s.DeviceSelector(
             s.DeviceSelectorConfig(filter=[{"integration": "mqtt"}], multiple=True)
         ),
+        c.KNOP_EVENTS: _entiteit("event", True, device_class="button"),
         c.KNOP_LAMP: _entiteit("light", True),
         c.KNOP_KELVIN: _getal(1500, 9000, 1, "K"),
         c.KNOP_HELDER: _getal(1, 100, 1, "%"),
@@ -131,18 +151,19 @@ def _fouten(onderdeel: str, invoer: dict[str, Any]) -> dict[str, str]:
     if (
         onderdeel == "opstaan"
         and invoer.get(c.OP_SENSOR)
-        and not any(
-            invoer.get(k) for k in (c.OP_BEVESTIGING, c.OP_WAARDE_1, c.OP_WAARDE_2)
-        )
+        and not invoer.get(c.OP_BEVESTIGING)
     ):
         return {c.OP_BEVESTIGING: "geen_bevestiging"}
-    if onderdeel == "schakelaar" and invoer.get(c.KNOPPEN):
-        if not invoer.get(c.KNOP_LAMP):
-            return {c.KNOP_LAMP: "geen_lamp"}
+    if (
+        onderdeel == "schakelaar"
+        and (invoer.get(c.KNOPPEN) or invoer.get(c.KNOP_EVENTS))
+        and not invoer.get(c.KNOP_LAMP)
+    ):
+        return {c.KNOP_LAMP: "geen_lamp"}
     return {}
 
 
-class AlarmregelsConfigFlow(ConfigFlow, domain=c.DOMAIN):
+class AutopilotConfigFlow(ConfigFlow, domain=c.DOMAIN):
     """Eerste keer instellen: alle onderdelen na elkaar."""
 
     VERSION = 1
@@ -154,9 +175,9 @@ class AlarmregelsConfigFlow(ConfigFlow, domain=c.DOMAIN):
 
     @staticmethod
     @callback
-    def async_get_options_flow(config_entry: ConfigEntry) -> AlarmregelsOptionsFlow:
+    def async_get_options_flow(config_entry: ConfigEntry) -> AutopilotOptionsFlow:
         """Menu om later iets te wijzigen."""
-        return AlarmregelsOptionsFlow()
+        return AutopilotOptionsFlow()
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -191,7 +212,7 @@ class AlarmregelsConfigFlow(ConfigFlow, domain=c.DOMAIN):
         if volgende < len(VOLGORDE):
             return await self._stap(VOLGORDE[volgende], None)
         return self.async_create_entry(
-            title="Alarmregels", data=self._basis, options=self._opties
+            title="Alarm Autopilot", data=self._basis, options=self._opties
         )
 
     async def async_step_aanwezigheid(self, user_input=None) -> ConfigFlowResult:
@@ -202,20 +223,32 @@ class AlarmregelsConfigFlow(ConfigFlow, domain=c.DOMAIN):
         """Uit bij opstaan."""
         return await self._stap("opstaan", user_input)
 
-    async def async_step_afgaan(self, user_input=None) -> ConfigFlowResult:
-        """Sirenes en lampen."""
-        return await self._stap("afgaan", user_input)
+    async def async_step_opstaan_toilet(self, user_input=None) -> ConfigFlowResult:
+        """Slimmer met een toiletsensor."""
+        return await self._stap("opstaan_toilet", user_input)
 
-    async def async_step_telegram(self, user_input=None) -> ConfigFlowResult:
+    async def async_step_opstaan_meting(self, user_input=None) -> ConfigFlowResult:
+        """Metingen als extra teken."""
+        return await self._stap("opstaan_meting", user_input)
+
+    async def async_step_sirenes(self, user_input=None) -> ConfigFlowResult:
+        """Sirenes bij alarm."""
+        return await self._stap("sirenes", user_input)
+
+    async def async_step_lampen(self, user_input=None) -> ConfigFlowResult:
+        """Lampen bij alarm."""
+        return await self._stap("lampen", user_input)
+
+    async def async_step_berichten(self, user_input=None) -> ConfigFlowResult:
         """Berichten."""
-        return await self._stap("telegram", user_input)
+        return await self._stap("berichten", user_input)
 
     async def async_step_schakelaar(self, user_input=None) -> ConfigFlowResult:
         """Schakelaar bij het bed."""
         return await self._stap("schakelaar", user_input)
 
 
-class AlarmregelsOptionsFlow(OptionsFlowWithReload):
+class AutopilotOptionsFlow(OptionsFlowWithReload):
     """Later wijzigen: kies één onderdeel uit een menu."""
 
     async def async_step_init(self, user_input=None) -> ConfigFlowResult:
@@ -267,13 +300,25 @@ class AlarmregelsOptionsFlow(OptionsFlowWithReload):
         """Uit bij opstaan."""
         return await self._stap("opstaan", user_input)
 
-    async def async_step_afgaan(self, user_input=None) -> ConfigFlowResult:
-        """Sirenes en lampen."""
-        return await self._stap("afgaan", user_input)
+    async def async_step_opstaan_toilet(self, user_input=None) -> ConfigFlowResult:
+        """Slimmer met een toiletsensor."""
+        return await self._stap("opstaan_toilet", user_input)
 
-    async def async_step_telegram(self, user_input=None) -> ConfigFlowResult:
+    async def async_step_opstaan_meting(self, user_input=None) -> ConfigFlowResult:
+        """Metingen als extra teken."""
+        return await self._stap("opstaan_meting", user_input)
+
+    async def async_step_sirenes(self, user_input=None) -> ConfigFlowResult:
+        """Sirenes bij alarm."""
+        return await self._stap("sirenes", user_input)
+
+    async def async_step_lampen(self, user_input=None) -> ConfigFlowResult:
+        """Lampen bij alarm."""
+        return await self._stap("lampen", user_input)
+
+    async def async_step_berichten(self, user_input=None) -> ConfigFlowResult:
         """Berichten."""
-        return await self._stap("telegram", user_input)
+        return await self._stap("berichten", user_input)
 
     async def async_step_schakelaar(self, user_input=None) -> ConfigFlowResult:
         """Schakelaar bij het bed."""
