@@ -52,6 +52,12 @@ De code staat hier, maar je gekozen instellingen en de alarmcode niet. Die zitte
 - Knoppen in berichten werken alleen in Telegram, met de integratie Telegram bot. Andere ontvangers krijgen een gewoon bericht.
 - De knop bij het bed kan van Zigbee2MQTT zijn (acties `single`, `double` en `hold`) of een knop die in Home Assistant een event-entiteit heeft, zoals van Hue, Shelly, Matter of ZHA.
 
+## Steunen
+
+Alarm Autopilot is gratis. Ben je er blij mee, dan kun je een fooi geven. Dat is helemaal vrijwillig.
+
+[![Steun mij op Ko-fi](https://img.shields.io/badge/Ko--fi-Geef%20een%20fooi-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/jdvoice)
+
 ## Voor ontwikkelaars
 
 De tests draaien met `pip install pytest-homeassistant==2026.12.4` en daarna `pytest`. Alle entiteiten in de tests zijn verzonnen.

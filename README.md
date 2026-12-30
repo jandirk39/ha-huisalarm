@@ -49,6 +49,12 @@ Every text and button can be changed in the menu. You can use these words: `[tim
 - Buttons in messages only work in Telegram, with the Telegram bot integration. Other recipients get a plain message.
 - The bedside button can be a Zigbee2MQTT device (actions `single`, `double` and `hold`) or a button with an event entity, such as Hue, Shelly, Matter or ZHA.
 
+## Support
+
+Alarm Autopilot is free. If you like it, you can leave a tip. This is entirely optional.
+
+[![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-Leave%20a%20tip-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/jdvoice)
+
 ## For developers
 
 Run the tests with `pip install pytest-homeassistant==2026.12.4` and then `pytest`. All entities in the tests are made up.
