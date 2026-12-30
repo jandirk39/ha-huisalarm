@@ -406,6 +406,49 @@ async def test_slim_blijft_voorzichtig(hass, huis, snel, freezer, wat):
     assert hass.states.get(PANEEL).state == "armed_home"
 
 
+async def test_eigen_tijden_uit_het_menu(hass, huis, snel, freezer):
+    """Tijden die in het menu zijn gekozen, gelden echt."""
+    entry = await _ochtend(hass, freezer, huis, "05:00:00", **SLIM)
+    menu = await hass.config_entries.options.async_init(entry.entry_id)
+    vorm = await hass.config_entries.options.async_configure(
+        menu["flow_id"], {"next_step_id": "opstaan"}
+    )
+    klaar = await hass.config_entries.options.async_configure(
+        vorm["flow_id"],
+        {
+            "op_sensor": "binary_sensor.overloop",
+            "op_bevestiging": ["binary_sensor.badkamer"],
+            "op_toilet": ["binary_sensor.toilet"],
+            "op_vanaf": "07:00:00",
+            "op_tot": "09:00:00",
+            "op_slim_vanaf": "08:00:00",
+        },
+    )
+    assert klaar["type"] == "create_entry"
+    await hass.async_block_till_done()
+
+    await entry.runtime_data.async_zet_proef(False)
+
+    async def _loop(klok, tweede):
+        """Loop over de overloop, met of zonder tweede teken."""
+        huis.zet(PANEEL, "armed_home")
+        for e in ("overloop", "badkamer", "toilet"):
+            huis.zet(f"binary_sensor.{e}", "off")
+        freezer.move_to(f"2026-01-15 {klok}+01:00")
+        await _verder(hass, freezer, 0)
+        huis.zet("binary_sensor.overloop", "on")
+        if tweede:
+            huis.zet("binary_sensor.badkamer", "on")
+        await _verder(hass, freezer, 15)
+        return hass.states.get(PANEEL).state
+
+    assert await _loop("06:30:00", True) == "armed_home"  # voor Vanaf
+    assert await _loop("07:15:00", False) == "armed_home"  # nog niet slim
+    assert await _loop("07:40:00", True) == "disarmed"
+    assert await _loop("08:30:00", False) == "disarmed"  # slim
+    assert await _loop("09:30:00", True) == "armed_home"  # na Tot
+
+
 async def test_opstaan_niet_als_alarm_afgaat(hass, huis, snel, freezer):
     await _ochtend(hass, freezer, huis, "06:30:00", **SLIM)
     huis.zet("binary_sensor.overloop", "on")
