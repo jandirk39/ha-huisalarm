@@ -16,6 +16,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import selector as s
 
 from . import const as c
+from .teksten import BERICHTEN, standaard
 
 
 def _entiteit(domein: str | list[str], meer: bool = False, **filter_: Any) -> Any:
@@ -45,6 +46,15 @@ VOLUME = s.SelectSelector(
         mode=s.SelectSelectorMode.DROPDOWN,
     )
 )
+NACHT_VELD = s.SelectSelector(
+    s.SelectSelectorConfig(
+        options=list(c.NACHTSTANDEN),
+        translation_key=c.NACHT,
+        mode=s.SelectSelectorMode.LIST,
+    )
+)
+REGEL = s.TextSelector()
+TEKST = s.TextSelector(s.TextSelectorConfig(multiline=True))
 CODE_VELD = s.TextSelector(s.TextSelectorConfig(type=s.TextSelectorType.PASSWORD))
 
 BEWEGING = ["motion", "occupancy", "presence"]
@@ -110,6 +120,18 @@ ONDERDELEN: dict[str, dict[str, Any]] = {
         c.MELD_STATUS: s.BooleanSelector(),
         c.MELD_OPSTAAN: s.BooleanSelector(),
     },
+    "teksten": {
+        c.TITEL: REGEL,
+        c.TEKST_AF: TEKST,
+        c.TEKST_VRAAG: REGEL,
+        c.TEKST_JA: REGEL,
+        c.TEKST_NEE: REGEL,
+        c.TEKST_UITGEZET: REGEL,
+        c.TEKST_BLIJFT: REGEL,
+        c.TEKST_AAN: TEKST,
+        c.TEKST_UIT: TEKST,
+        c.TEKST_OPSTAAN: TEKST,
+    },
     "schakelaar": {
         c.KNOPPEN: s.DeviceSelector(
             s.DeviceSelectorConfig(filter=[{"integration": "mqtt"}], multiple=True)
@@ -126,7 +148,7 @@ ONDERDELEN: dict[str, dict[str, Any]] = {
 VOLGORDE = list(ONDERDELEN)
 
 
-def _schema(onderdeel: str, huidig: dict[str, Any]) -> vol.Schema:
+def _schema(onderdeel: str, huidig: dict[str, Any], taal: str) -> vol.Schema:
     velden = {}
     for sleutel, kiezer in ONDERDELEN[onderdeel].items():
         if sleutel in c.STANDAARD:
@@ -134,11 +156,21 @@ def _schema(onderdeel: str, huidig: dict[str, Any]) -> vol.Schema:
                 sleutel, default=huidig.get(sleutel, c.STANDAARD[sleutel])
             )
         else:
-            veld = vol.Optional(
-                sleutel, description={"suggested_value": huidig.get(sleutel)}
-            )
+            waarde = huidig.get(sleutel)
+            if sleutel in BERICHTEN:
+                waarde = waarde or standaard(taal, sleutel)
+            veld = vol.Optional(sleutel, description={"suggested_value": waarde})
         velden[veld] = kiezer
     return vol.Schema(velden)
+
+
+def _schoon(invoer: dict[str, Any], taal: str) -> dict[str, Any]:
+    """Bewaar een berichttekst alleen als die echt is aangepast."""
+    return {
+        k: v
+        for k, v in invoer.items()
+        if k not in BERICHTEN or (v.strip() and v.strip() != standaard(taal, k))
+    }
 
 
 def _fouten(onderdeel: str, invoer: dict[str, Any]) -> dict[str, str]:
@@ -154,6 +186,13 @@ def _fouten(onderdeel: str, invoer: dict[str, Any]) -> dict[str, str]:
         and not invoer.get(c.OP_BEVESTIGING)
     ):
         return {c.OP_BEVESTIGING: "geen_bevestiging"}
+    if onderdeel == "opstaan_meting":
+        for waarde, grens in (
+            (c.OP_WAARDE_1, c.OP_GRENS_1),
+            (c.OP_WAARDE_2, c.OP_GRENS_2),
+        ):
+            if invoer.get(waarde) and invoer.get(grens) is None:
+                return {grens: "geen_grens"}
     if (
         onderdeel == "schakelaar"
         and (invoer.get(c.KNOPPEN) or invoer.get(c.KNOP_EVENTS))
@@ -192,6 +231,7 @@ class AutopilotConfigFlow(ConfigFlow, domain=c.DOMAIN):
                 {
                     vol.Required(c.PANEEL): _entiteit("alarm_control_panel"),
                     vol.Optional(c.CODE): CODE_VELD,
+                    vol.Required(c.NACHT, default="armed_home"): NACHT_VELD,
                 }
             ),
         )
@@ -203,11 +243,13 @@ class AutopilotConfigFlow(ConfigFlow, domain=c.DOMAIN):
         if invoer is None or fouten:
             return self.async_show_form(
                 step_id=onderdeel,
-                data_schema=_schema(onderdeel, invoer or {}),
+                data_schema=_schema(
+                    onderdeel, invoer or {}, self.hass.config.language
+                ),
                 errors=fouten,
                 last_step=onderdeel == VOLGORDE[-1],
             )
-        self._opties.update(invoer)
+        self._opties.update(_schoon(invoer, self.hass.config.language))
         volgende = VOLGORDE.index(onderdeel) + 1
         if volgende < len(VOLGORDE):
             return await self._stap(VOLGORDE[volgende], None)
@@ -243,6 +285,10 @@ class AutopilotConfigFlow(ConfigFlow, domain=c.DOMAIN):
         """Berichten."""
         return await self._stap("berichten", user_input)
 
+    async def async_step_teksten(self, user_input=None) -> ConfigFlowResult:
+        """Eigen berichtteksten."""
+        return await self._stap("teksten", user_input)
+
     async def async_step_schakelaar(self, user_input=None) -> ConfigFlowResult:
         """Schakelaar bij het bed."""
         return await self._stap("schakelaar", user_input)
@@ -259,7 +305,11 @@ class AutopilotOptionsFlow(OptionsFlowWithReload):
         """Alarmpaneel en code. Een leeg codeveld laat de oude code staan."""
         entry = self.config_entry
         if user_input is not None:
-            nieuw = {**entry.data, c.PANEEL: user_input[c.PANEEL]}
+            nieuw = {
+                **entry.data,
+                c.PANEEL: user_input[c.PANEEL],
+                c.NACHT: user_input[c.NACHT],
+            }
             if user_input.get(c.CODE):
                 nieuw[c.CODE] = user_input[c.CODE]
             if self.hass.config_entries.async_update_entry(entry, data=nieuw):
@@ -273,6 +323,9 @@ class AutopilotOptionsFlow(OptionsFlowWithReload):
                         c.PANEEL, default=entry.data[c.PANEEL]
                     ): _entiteit("alarm_control_panel"),
                     vol.Optional(c.CODE): CODE_VELD,
+                    vol.Required(
+                        c.NACHT, default=entry.data.get(c.NACHT, "armed_home")
+                    ): NACHT_VELD,
                 }
             ),
         )
@@ -285,12 +338,17 @@ class AutopilotOptionsFlow(OptionsFlowWithReload):
         if invoer is None or fouten:
             return self.async_show_form(
                 step_id=onderdeel,
-                data_schema=_schema(onderdeel, opties if invoer is None else invoer),
+                data_schema=_schema(
+                    onderdeel,
+                    opties if invoer is None else invoer,
+                    self.hass.config.language,
+                ),
                 errors=fouten,
             )
         # Leeggemaakte velden komen niet terug in de invoer en moeten dus weg.
         rest = {k: v for k, v in opties.items() if k not in ONDERDELEN[onderdeel]}
-        return self.async_create_entry(data={**rest, **invoer})
+        nieuw = _schoon(invoer, self.hass.config.language)
+        return self.async_create_entry(data={**rest, **nieuw})
 
     async def async_step_aanwezigheid(self, user_input=None) -> ConfigFlowResult:
         """Wie is er thuis."""
@@ -319,6 +377,10 @@ class AutopilotOptionsFlow(OptionsFlowWithReload):
     async def async_step_berichten(self, user_input=None) -> ConfigFlowResult:
         """Berichten."""
         return await self._stap("berichten", user_input)
+
+    async def async_step_teksten(self, user_input=None) -> ConfigFlowResult:
+        """Eigen berichtteksten."""
+        return await self._stap("teksten", user_input)
 
     async def async_step_schakelaar(self, user_input=None) -> ConfigFlowResult:
         """Schakelaar bij het bed."""

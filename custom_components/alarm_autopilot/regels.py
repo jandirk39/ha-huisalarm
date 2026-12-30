@@ -57,6 +57,8 @@ from .const import (
     LAMPLABELS,
     MELD_OPSTAAN,
     MELD_STATUS,
+    NACHT,
+    NACHTSTANDEN,
     NIEMAND_THUIS,
     ONTVANGERS,
     OP_BEVESTIGING,
@@ -77,13 +79,23 @@ from .const import (
     SIRENE_UIT,
     SIRENES,
     STANDAARD,
+    TEKST_AAN,
+    TEKST_AF,
+    TEKST_BLIJFT,
+    TEKST_JA,
+    TEKST_NEE,
+    TEKST_OPSTAAN,
+    TEKST_UIT,
+    TEKST_UITGEZET,
+    TEKST_VRAAG,
+    TITEL,
     VOLUME_HARD,
     VOLUME_ZACHT,
     VOLUMES,
     VRAAG_UITZETTEN,
     WEG_NA,
 )
-from .teksten import vertaal
+from .teksten import standaard, vertaal, vul_in
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -91,7 +103,14 @@ ONGELDIG = (None, STATE_UNAVAILABLE, STATE_UNKNOWN)
 AF = "triggered"
 UIT = "disarmed"
 THUIS = "armed_home"
-WEG = "armed_away"
+STANDEN = {
+    UIT: "Uit",
+    THUIS: "Thuis",
+    "armed_away": "Weg",
+    "armed_night": "Nacht",
+    "armed_vacation": "Vakantie",
+    "armed_custom_bypass": "Aangepast",
+}
 
 # Apart, zodat de tests de tijd kunnen versnellen.
 slaap = asyncio.sleep
@@ -171,6 +190,7 @@ class Regels:
         self.entry = entry
         self.optie: dict[str, Any] = {**STANDAARD, **entry.options}
         self.paneel_id: str = entry.data[PANEEL]
+        self.nacht: str = entry.data.get(NACHT, THUIS)
 
         self._store: Store[dict[str, Any]] = Store(
             hass, 1, f"{DOMAIN}.{entry.entry_id}"
@@ -198,7 +218,7 @@ class Regels:
         self._alarm_echt = False
         self._lampen_voor: dict[str, dict[str, Any]] = {}
         self._knop_bezig = False
-        self._einde_tekst: str | None = None
+        self._thuiskomer: str | None = None
 
     def _t(self, tekst: str, /, **waarden: object) -> str:
         """Nederlands of Engels, volgens de taal van Home Assistant."""
@@ -445,25 +465,63 @@ class Regels:
         entry = er.async_get(self.hass).async_get(ontvanger)
         return entry is not None and entry.platform == "telegram_bot"
 
+    def _tekst(self, sleutel: str, eigen: bool = True, **waarden: str | None) -> str:
+        """Geef een berichttekst: die uit het menu, of anders de standaardtekst."""
+        gewoon = standaard(self.hass.config.language, sleutel)
+        tekst = str(self.optie.get(sleutel) or "").strip() if eigen else ""
+        return vul_in(tekst or gewoon, waarden, self._t("onbekend"))[:3000]
+
+    async def _doe_tekst(
+        self, domein: str, actie: str, maak: Callable[[bool], dict[str, Any]]
+    ) -> Any:
+        """Stuur een bericht. Wordt een eigen tekst geweigerd, dan de standaardtekst."""
+        antwoord = actie == "send_message" and domein == "telegram_bot"
+        eigen, gewoon = maak(True), maak(False)
+        gelukt, resultaat = await self._doe(domein, actie, eigen, antwoord=antwoord)
+        if not gelukt and eigen != gewoon:
+            gelukt, resultaat = await self._doe(
+                domein, actie, gewoon, antwoord=antwoord
+            )
+            if gelukt:
+                self._log("Eigen tekst geweigerd, standaardtekst gestuurd")
+        return resultaat
+
     async def _stuur(
-        self, tekst: str, extra: dict[str, Any], zonder_knoppen: str | None = None
+        self, sleutel: str, vraag: bool = False, **waarden: str | None
     ) -> list[dict]:
         """Stuur een bericht per ontvanger, zodat één fout de ander niet raakt.
 
-        Alleen Telegram kent knoppen; de rest krijgt een gewoon bericht.
+        Alleen Telegram kent knoppen; de rest krijgt het bericht zonder vraag.
         """
+        self._log(
+            "Bericht: {tekst}",
+            tekst=self._tekst(sleutel, **waarden).replace("\n", " "),
+        )
 
         async def _een(ontvanger: str) -> list[dict]:
-            if not self._is_telegram(ontvanger):
-                gewoon = {k: v for k, v in extra.items() if k == "title"}
-                gewoon |= {"entity_id": ontvanger, "message": zonder_knoppen or tekst}
-                await self._doe("notify", "send_message", gewoon)
-                return []
-            _, antwoord = await self._doe(
-                "telegram_bot",
-                "send_message",
-                {"entity_id": [ontvanger], "message": tekst, **extra},
-                antwoord=True,
+            telegram = self._is_telegram(ontvanger)
+
+            def _maak(eigen: bool) -> dict[str, Any]:
+                data: dict[str, Any] = {
+                    "entity_id": [ontvanger],
+                    "title": self._tekst(TITEL, eigen)[:100],
+                    "message": self._tekst(sleutel, eigen, **waarden),
+                }
+                if not telegram:
+                    return data
+                # Zonder opmaak, anders weigert Telegram tekst met een los _ of *.
+                data["parse_mode"] = "plain_text"
+                if vraag:
+                    data["message"] += "\n\n" + self._tekst(TEKST_VRAAG, eigen)
+                    ja, nee = (
+                        self._tekst(k, eigen).replace("\n", " ")[:40]
+                        for k in (TEKST_JA, TEKST_NEE)
+                    )
+                    data["inline_keyboard"] = [[[ja, KNOP_JA], [nee, KNOP_NEE]]]
+                return data
+
+            antwoord = await self._doe_tekst(
+                "telegram_bot" if telegram else "notify", "send_message", _maak
             )
             return list((antwoord or {}).get("chats", []))
 
@@ -492,7 +550,7 @@ class Regels:
             self._paneel_vorig = vorig
             self._paneel_sinds = self.hass.loop.time()
 
-        if nu != THUIS:
+        if nu != self.nacht:
             self._stop_opstaan()
 
         if nu == AF:
@@ -503,22 +561,18 @@ class Regels:
 
         if vorig is None or nu == vorig:
             return
-        if nu == THUIS:
+        if nu == self.nacht:
             self._zet_ochtend(False)
         if nu == UIT:
             self._taak(self._sluit_vraag(), "vraag sluiten")
-        if nu in (UIT, THUIS, WEG) and self._mag_melden(MELD_STATUS):
-            tijd = dt_util.as_local(nieuw.last_changed).strftime("%H:%M")
-            tekst = (
-                self._t("🔓 Het alarm is uitgeschakeld om {tijd}.", tijd=tijd)
-                if nu == UIT
-                else self._t("🔒 Het alarm is ingeschakeld om {tijd}.", tijd=tijd)
-            )
-            self._log("Bericht: {tekst}", tekst=tekst)
+        if nu in STANDEN and self._mag_melden(MELD_STATUS):
+            persoon, self._thuiskomer = self._thuiskomer, None
             self._taak(
                 self._stuur(
-                    tekst,
-                    {"title": self._t("Home Assistant Notificatie")},
+                    TEKST_UIT if nu == UIT else TEKST_AAN,
+                    tijd=dt_util.as_local(nieuw.last_changed).strftime("%H:%M"),
+                    stand=self._t(STANDEN[nu]),
+                    persoon=persoon if nu == UIT else None,
                 ),
                 "status",
             )
@@ -540,7 +594,6 @@ class Regels:
         if self._alarm_taak:
             self._alarm_taak.cancel()
         self._log("Alarm gaat af")
-        self._einde_tekst = None
         self._alarm_echt = not self.proef
         if self._alarm_echt and not self._lampen_voor:
             # Een keer, voor de eerste knippering; niet opnieuw bij een herhaling.
@@ -704,17 +757,29 @@ class Regels:
 
     # ---------- uitzetten via Telegram ----------
 
+    async def _open_sensoren(self) -> str | None:
+        """Noem de sensoren die het alarm lieten afgaan, als het paneel dat meldt."""
+        for poging in range(5):
+            state = self.hass.states.get(self.paneel_id)
+            # Alarmo meldt ze in open_sensors, soms net na het afgaan.
+            if state is None or "open_sensors" not in state.attributes:
+                return None
+            if sensoren := state.attributes["open_sensors"]:
+                if isinstance(sensoren, str):
+                    sensoren = [sensoren]
+                namen = [
+                    s.name if (s := self.hass.states.get(str(e))) else str(e)
+                    for e in sensoren
+                ]
+                return ", ".join(namen)
+            if poging < 4:
+                await slaap(0.25)
+        return None
+
     async def _stel_vraag(self) -> None:
-        self._log("Bericht: het alarm is afgegaan")
+        tijd = dt_util.now().strftime("%H:%M")
         berichten = await self._stuur(
-            self._t("Het alarm is afgegaan, wil je het uitzetten?"),
-            {
-                "title": "Home Assistant Alert!!!",
-                "inline_keyboard": [
-                    [[self._t("Ja"), KNOP_JA], [self._t("Nee"), KNOP_NEE]]
-                ],
-            },
-            self._t("🚨 Het alarm is afgegaan."),
+            TEKST_AF, vraag=True, tijd=tijd, sensor=await self._open_sensoren()
         )
         self._berichten = [
             {k: b[k] for k in ("message_id", "chat_id", "entity_id") if k in b}
@@ -724,25 +789,29 @@ class Regels:
         if self.paneel == UIT:
             await self._sluit_vraag()
 
-    async def _sluit_vraag(self, tekst: str | None = None) -> None:
+    async def _sluit_vraag(self, sleutel: str = TEKST_UITGEZET) -> None:
         """Vervang de vraag door de uitkomst; de knoppen verdwijnen."""
         berichten, self._berichten = self._berichten, []
         if not berichten:
             return
         self._bewaar()
-        tekst = tekst or self._einde_tekst or self._t("✅ Alarm is uitgezet")
-        self._einde_tekst = None
+        tijd = dt_util.now().strftime("%H:%M")
         for bericht in berichten:
             doel = (
                 {"entity_id": [bericht["entity_id"]]}
                 if "entity_id" in bericht
                 else {"chat_id": bericht["chat_id"]}
             )
-            await self._doe(
-                "telegram_bot",
-                "edit_message",
-                {**doel, "message_id": bericht["message_id"], "message": tekst},
-            )
+
+            def _maak(eigen: bool, doel=doel, bericht=bericht) -> dict[str, Any]:
+                return {
+                    **doel,
+                    "message_id": bericht["message_id"],
+                    "message": self._tekst(sleutel, eigen, tijd=tijd),
+                    "parse_mode": "plain_text",
+                }
+
+            await self._doe_tekst("telegram_bot", "edit_message", _maak)
 
     @callback
     def _telegram_knop(self, event: Event) -> None:
@@ -751,25 +820,23 @@ class Regels:
         self._taak(self._antwoord(event.data), "antwoord")
 
     async def _antwoord(self, data: dict[str, Any]) -> None:
+        tijd = dt_util.now().strftime("%H:%M")
+
         async def _toon(tekst: str) -> None:
-            vraag = {"callback_query_id": data["id"], "message": self._t(tekst)}
+            vraag = {"callback_query_id": data["id"], "message": tekst[:180]}
             if bot := (data.get("bot") or {}).get("config_entry_id"):
                 vraag["config_entry_id"] = bot
             await self._doe("telegram_bot", "answer_callback_query", vraag)
 
         if data["data"] == KNOP_NEE:
             self._log("Telegram: Nee, alarm blijft actief")
-            await _toon("Alarm blijft actief")
-            await self._sluit_vraag(
-                self._t("❌ Alarm blijft actief (niet uitgezet via Telegram)")
-            )
+            await _toon(self._tekst(TEKST_BLIJFT, tijd=tijd))
+            await self._sluit_vraag(TEKST_BLIJFT)
             return
-        self._einde_tekst = self._t("✅ Alarm is uitgezet via Telegram")
         if await self._uitschakelen("Telegram: Ja, alarm uitschakelen"):
-            await _toon("✅ Alarm is uitgezet")
+            await _toon(self._tekst(TEKST_UITGEZET, tijd=tijd))
         else:
-            self._einde_tekst = None
-            await _toon("⚠️ Uitzetten is niet gelukt")
+            await _toon(self._t("⚠️ Uitzetten is niet gelukt"))
 
     # ---------- aanwezigheid ----------
 
@@ -778,7 +845,10 @@ class Regels:
         self._verwerk_afwezig(_geldig(event.data["new_state"]))
 
     @callback
-    def _personen_gewijzigd(self, _event: Event) -> None:
+    def _personen_gewijzigd(self, event: Event) -> None:
+        nieuw = event.data["new_state"]
+        if _geldig(nieuw) == STATE_HOME and self._afwezig == "on":
+            self._thuiskomer = nieuw.name
         self._verwerk_personen()
 
     @callback
@@ -837,7 +907,12 @@ class Regels:
                 "weg",
             )
         else:
-            self._taak(self._uitschakelen("Er is iemand thuis: alarm uit"), "thuis")
+            self._taak(self._kom_thuis(), "thuis")
+
+    async def _kom_thuis(self) -> None:
+        # Bij succes wist de statusmelding de naam; die kan iets later komen.
+        if not await self._uitschakelen("Er is iemand thuis: alarm uit"):
+            self._thuiskomer = None
 
     # ---------- opstaan ----------
 
@@ -846,7 +921,7 @@ class Regels:
         oud, nieuw = event.data["old_state"], event.data["new_state"]
         if _geldig(nieuw) != "on" or (oud and oud.state == "on"):
             return
-        if self.paneel != THUIS:
+        if self.paneel != self.nacht:
             return
         if not self._zeker_thuis():
             return
@@ -862,7 +937,7 @@ class Regels:
         grenzen = {
             self.optie[e]: float(self.optie[g])
             for e, g in ((OP_WAARDE_1, OP_GRENS_1), (OP_WAARDE_2, OP_GRENS_2))
-            if self.optie.get(e)
+            if self.optie.get(e) and self.optie.get(g) is not None
         }
         # Een meting telt pas als hij tijdens het wachten over de grens gaat.
         boven = {
@@ -883,7 +958,7 @@ class Regels:
             elif _geldig(nu) != "on" or (was and was.state == "on"):
                 return
             self._stop_opstaan()
-            if self.paneel == THUIS:
+            if self.paneel == self.nacht:
                 self._taak(self._opgestaan(), "opstaan")
 
         @callback
@@ -939,7 +1014,7 @@ class Regels:
             self._los_slim.remove(klok)
             stil = all(_geldig(self.hass.states.get(e)) == "off" for e in toiletten)
             self._stop_slim()
-            if stil and self.paneel == THUIS:
+            if stil and self.paneel == self.nacht:
                 self._stop_opstaan()
                 self._taak(self._opgestaan(), "opstaan")
 
@@ -965,13 +1040,7 @@ class Regels:
         self._zet_ochtend(True)
         gelukt = await self._uitschakelen("Opstaan herkend: alarm uit")
         if gelukt and self._mag_melden(MELD_OPSTAAN):
-            self._log("Bericht: uitgeschakeld door opstaan")
-            await self._stuur(
-                self._t(
-                    "🔓 Alarm automatisch uitgeschakeld, want er is iemand opgestaan."
-                ),
-                {},
-            )
+            await self._stuur(TEKST_OPSTAAN, tijd=dt_util.now().strftime("%H:%M"))
 
     # ---------- schakelaar ----------
 
@@ -1086,7 +1155,8 @@ class Regels:
 
     async def _naar_bed(self) -> None:
         await self._paneel_actie(
-            "alarm_arm_home", "Schakelaar lang ingedrukt: alarm aan (thuis)"
+            NACHTSTANDEN[self.nacht],
+            "Schakelaar lang ingedrukt: alarm aan voor de nacht",
         )
         gelukt = await self._wacht_op_paneel(lambda s: s not in (UIT, None))
         if not gelukt:

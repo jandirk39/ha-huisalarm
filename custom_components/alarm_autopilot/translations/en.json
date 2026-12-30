@@ -2,18 +2,20 @@
   "config": {
     "step": {
       "user": {
-        "title": "1 of 9 · Your alarm",
+        "title": "1 of 10 · Your alarm",
         "description": "Choose the alarm you already have in Home Assistant, for example from Alarmo. This integration arms and disarms it for you.",
         "data": {
           "paneel": "Alarm panel",
-          "code": "Alarm code"
+          "code": "Alarm code",
+          "nacht": "Mode for the night"
         },
         "data_description": {
-          "code": "The code that disarms this alarm. Can stay empty if your alarm needs no code. Stays in Home Assistant."
+          "code": "The code that disarms this alarm. Can stay empty if your alarm needs no code. Stays in Home Assistant.",
+          "nacht": "The mode your alarm is in while you sleep. Getting up and the bedside button use this mode."
         }
       },
       "aanwezigheid": {
-        "title": "2 of 9 · Away and home",
+        "title": "2 of 10 · Away and home",
         "description": "Arms the alarm when everyone has left and disarms it when someone comes home. Choose nothing to skip this.",
         "data": {
           "personen": "People who live here",
@@ -27,7 +29,7 @@
         }
       },
       "opstaan": {
-        "title": "3 of 9 · Getting up",
+        "title": "3 of 10 · Getting up",
         "description": "Disarms the night alarm when you get up. This takes two signs: first motion near the bedrooms, then motion somewhere else. Choose nothing to skip this.",
         "data": {
           "op_sensor": "Motion sensor near the bedrooms",
@@ -45,7 +47,7 @@
         }
       },
       "opstaan_toilet": {
-        "title": "4 of 9 · Getting up: recognise toilet visits",
+        "title": "4 of 10 · Getting up: recognise toilet visits",
         "description": "You can skip this. With a sensor in the toilet, one sign is enough later in the morning: motion near the bedrooms then disarms the alarm, except when you only go to the toilet.",
         "data": {
           "op_toilet": "Motion sensor in the toilet near the bedrooms",
@@ -59,7 +61,7 @@
         }
       },
       "opstaan_meting": {
-        "title": "5 of 9 · Getting up: measurements",
+        "title": "5 of 10 · Getting up: measurements",
         "description": "You can skip this. A measurement can also be the second sign. For example: bathroom humidity rises because someone showers. Only works if you chose a sensor at Getting up.",
         "data": {
           "op_waarde_1": "Measurement 1",
@@ -75,7 +77,7 @@
         }
       },
       "sirenes": {
-        "title": "6 of 9 · Alarm goes off: sirens",
+        "title": "6 of 10 · Alarm goes off: sirens",
         "description": "A few times loud first, then a few times soft. If the alarm stays on, the sirens continue softly later until you disarm it. No siren? Leave the choice empty.",
         "data": {
           "sirenes": "Sirens",
@@ -97,7 +99,7 @@
         }
       },
       "lampen": {
-        "title": "7 of 9 · Alarm goes off: lights",
+        "title": "7 of 10 · Alarm goes off: lights",
         "description": "Choose which lights take part and what they do while the alarm is going off. When you disarm, they return to how they were before the alarm. Choose nothing and the lights do nothing.",
         "data": {
           "lampen": "Lights that take part",
@@ -115,7 +117,7 @@
         }
       },
       "berichten": {
-        "title": "8 of 9 · Messages",
+        "title": "8 of 10 · Messages",
         "description": "Sends messages to phones, Telegram or other recipients. Choose nobody and no messages are sent.",
         "data": {
           "ontvangers": "Who gets the messages",
@@ -128,8 +130,35 @@
           "vraag_uitzetten": "In Telegram it has Yes and No buttons to disarm the alarm."
         }
       },
+      "teksten": {
+        "title": "9 of 10 · Message texts",
+        "description": "Everything is already filled in, so you can skip this screen. Change what you like. If you clear a field, the default text applies again. Fill-in words: [time], [sensor] (what set off the alarm), [mode] (Home, Away or Night) and [person] (who came home). If something is unknown, that line is left out.",
+        "data": {
+          "titel": "Title above every message",
+          "tekst_af": "The alarm goes off",
+          "tekst_vraag": "Question above the buttons",
+          "tekst_ja": "Button that disarms the alarm",
+          "tekst_nee": "Button that keeps the alarm on",
+          "tekst_uitgezet": "Reply when the alarm is disarmed",
+          "tekst_blijft": "Reply when the alarm stays on",
+          "tekst_aan": "The alarm was armed",
+          "tekst_uit": "The alarm was disarmed",
+          "tekst_opstaan": "Getting up disarmed the alarm"
+        },
+        "data_description": {
+          "tekst_af": "You can use [time] and [sensor]. Not every alarm reports the sensor; Alarmo does.",
+          "tekst_vraag": "Only in Telegram.",
+          "tekst_ja": "Only in Telegram.",
+          "tekst_nee": "Only in Telegram.",
+          "tekst_uitgezet": "Replaces the question in Telegram. You can use [time].",
+          "tekst_blijft": "Replaces the question in Telegram. You can use [time].",
+          "tekst_aan": "You can use [time] and [mode].",
+          "tekst_uit": "You can use [time] and [person]. [person] works if you chose people at Away and home.",
+          "tekst_opstaan": "You can use [time]."
+        }
+      },
       "schakelaar": {
-        "title": "9 of 9 · Bedside button",
+        "title": "10 of 10 · Bedside button",
         "description": "Press once: light on or off. Twice: light on dimmed. Hold: arm for the night, lights off and doors locked; if the alarm is already on, it is disarmed. No button? Leave everything empty.",
         "data": {
           "knoppen": "Button through Zigbee2MQTT",
@@ -154,6 +183,7 @@
     "error": {
       "kies_een": "Choose people or your own switch, not both.",
       "geen_bevestiging": "Also choose at least one sensor you reach next.",
+      "geen_grens": "Also enter the value above which this measurement counts.",
       "geen_lamp": "Also choose the light that belongs to the button."
     }
   },
@@ -170,6 +200,7 @@
           "sirenes": "Alarm goes off: sirens",
           "lampen": "Alarm goes off: lights",
           "berichten": "Messages",
+          "teksten": "Message texts",
           "schakelaar": "Bedside button"
         }
       },
@@ -178,9 +209,11 @@
         "description": "Choose the alarm you already have in Home Assistant, for example from Alarmo. This integration arms and disarms it for you.",
         "data": {
           "paneel": "Alarm panel",
-          "code": "Alarm code"
+          "code": "Alarm code",
+          "nacht": "Mode for the night"
         },
         "data_description": {
+          "nacht": "The mode your alarm is in while you sleep. Getting up and the bedside button use this mode.",
           "code": "Leave empty to keep the code you entered before."
         }
       },
@@ -300,6 +333,33 @@
           "vraag_uitzetten": "In Telegram it has Yes and No buttons to disarm the alarm."
         }
       },
+      "teksten": {
+        "title": "Message texts",
+        "description": "Everything is already filled in, so you can skip this screen. Change what you like. If you clear a field, the default text applies again. Fill-in words: [time], [sensor] (what set off the alarm), [mode] (Home, Away or Night) and [person] (who came home). If something is unknown, that line is left out.",
+        "data": {
+          "titel": "Title above every message",
+          "tekst_af": "The alarm goes off",
+          "tekst_vraag": "Question above the buttons",
+          "tekst_ja": "Button that disarms the alarm",
+          "tekst_nee": "Button that keeps the alarm on",
+          "tekst_uitgezet": "Reply when the alarm is disarmed",
+          "tekst_blijft": "Reply when the alarm stays on",
+          "tekst_aan": "The alarm was armed",
+          "tekst_uit": "The alarm was disarmed",
+          "tekst_opstaan": "Getting up disarmed the alarm"
+        },
+        "data_description": {
+          "tekst_af": "You can use [time] and [sensor]. Not every alarm reports the sensor; Alarmo does.",
+          "tekst_vraag": "Only in Telegram.",
+          "tekst_ja": "Only in Telegram.",
+          "tekst_nee": "Only in Telegram.",
+          "tekst_uitgezet": "Replaces the question in Telegram. You can use [time].",
+          "tekst_blijft": "Replaces the question in Telegram. You can use [time].",
+          "tekst_aan": "You can use [time] and [mode].",
+          "tekst_uit": "You can use [time] and [person]. [person] works if you chose people at Away and home.",
+          "tekst_opstaan": "You can use [time]."
+        }
+      },
       "schakelaar": {
         "title": "Bedside button",
         "description": "Press once: light on or off. Twice: light on dimmed. Hold: arm for the night, lights off and doors locked; if the alarm is already on, it is disarmed. No button? Leave everything empty.",
@@ -326,6 +386,7 @@
     "error": {
       "kies_een": "Choose people or your own switch, not both.",
       "geen_bevestiging": "Also choose at least one sensor you reach next.",
+      "geen_grens": "Also enter the value above which this measurement counts.",
       "geen_lamp": "Also choose the light that belongs to the button."
     }
   },
@@ -357,6 +418,12 @@
     }
   },
   "selector": {
+    "nacht": {
+      "options": {
+        "armed_home": "Home",
+        "armed_night": "Night"
+      }
+    },
     "lamp_gedrag": {
       "options": {
         "knipperen": "Flash in the chosen colour",

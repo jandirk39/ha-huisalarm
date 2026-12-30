@@ -6,6 +6,8 @@ PLATFORMS = ["binary_sensor", "sensor", "switch"]
 # Basis (staat in entry.data)
 PANEEL = "paneel"
 CODE = "code"
+NACHT = "nacht"
+NACHTSTANDEN = {"armed_home": "alarm_arm_home", "armed_night": "alarm_arm_night"}
 
 # Aanwezigheid
 PERSONEN = "personen"
@@ -48,6 +50,16 @@ LAMP_WIT = "alleen_aan"
 
 # Telegram
 ONTVANGERS = "ontvangers"
+TITEL = "titel"
+TEKST_AF = "tekst_af"
+TEKST_VRAAG = "tekst_vraag"
+TEKST_JA = "tekst_ja"
+TEKST_NEE = "tekst_nee"
+TEKST_UITGEZET = "tekst_uitgezet"
+TEKST_BLIJFT = "tekst_blijft"
+TEKST_AAN = "tekst_aan"
+TEKST_UIT = "tekst_uit"
+TEKST_OPSTAAN = "tekst_opstaan"
 MELD_STATUS = "meld_status"
 MELD_OPSTAAN = "meld_opstaan"
 VRAAG_UITZETTEN = "vraag_uitzetten"
@@ -64,10 +76,8 @@ KNOP_SLOTEN = "knop_sloten"
 
 STANDAARD = {
     WEG_NA: 5,
-    OP_GRENS_1: 1,
-    OP_GRENS_2: 3,
-    OP_VANAF: "04:30:00",
-    OP_TOT: "13:00:00",
+    OP_VANAF: "05:00:00",
+    OP_TOT: "12:00:00",
     OP_WACHTTIJD: 10,
     OP_SLIM_VANAF: "06:00:00",
     OP_TOILET_WACHT: 12,
@@ -85,7 +95,7 @@ STANDAARD = {
     MELD_STATUS: True,
     MELD_OPSTAAN: True,
     VRAAG_UITZETTEN: True,
-    KNOP_KELVIN: 5555,
+    KNOP_KELVIN: 4000,
     KNOP_HELDER: 100,
     KNOP_DIM: 10,
 }

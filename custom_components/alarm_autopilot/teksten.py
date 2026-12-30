@@ -1,8 +1,87 @@
-"""Engelse vertaling van berichten en van de regels bij Laatste actie.
+"""Teksten: standaardberichten en de Engelse versie van Laatste actie.
 
 De Nederlandse tekst in regels.py is de sleutel. Home Assistant in het Nederlands
 krijgt Nederlands, elke andere taal krijgt Engels.
 """
+
+import re
+
+from .const import (
+    TEKST_AAN,
+    TEKST_AF,
+    TEKST_BLIJFT,
+    TEKST_JA,
+    TEKST_NEE,
+    TEKST_OPSTAAN,
+    TEKST_UIT,
+    TEKST_UITGEZET,
+    TEKST_VRAAG,
+    TITEL,
+)
+
+# Wat er gestuurd wordt zolang iemand geen eigen tekst invult: (Nederlands, Engels).
+BERICHTEN = {
+    TITEL: ("Alarm", "Alarm"),
+    TEKST_AF: (
+        "🚨 Het alarm is afgegaan om [tijd].\nSensor: [sensor]",
+        "🚨 The alarm went off at [time].\nSensor: [sensor]",
+    ),
+    TEKST_VRAAG: ("Wil je het alarm uitzetten?", "Do you want to disarm it?"),
+    TEKST_JA: ("Ja", "Yes"),
+    TEKST_NEE: ("Nee", "No"),
+    TEKST_UITGEZET: ("✅ Het alarm is uitgezet.", "✅ The alarm is disarmed."),
+    TEKST_BLIJFT: ("❌ Het alarm blijft aan.", "❌ The alarm stays on."),
+    TEKST_AAN: (
+        "🔒 Het alarm is ingeschakeld om [tijd] ([stand]).",
+        "🔒 The alarm was armed at [time] ([mode]).",
+    ),
+    TEKST_UIT: (
+        "🔓 Het alarm is uitgeschakeld om [tijd].\nThuisgekomen: [persoon]",
+        "🔓 The alarm was disarmed at [time].\nCame home: [person]",
+    ),
+    TEKST_OPSTAAN: (
+        "🔓 Het alarm is uitgezet omdat er iemand is opgestaan.",
+        "🔓 The alarm was disarmed because someone got up.",
+    ),
+}
+
+# Invulwoorden werken in beide talen.
+INVULWOORDEN = {
+    "tijd": "tijd",
+    "time": "tijd",
+    "sensor": "sensor",
+    "stand": "stand",
+    "mode": "stand",
+    "persoon": "persoon",
+    "person": "persoon",
+}
+_WOORD = re.compile(r"\[(\w+)\]")
+
+
+def standaard(taal: str, sleutel: str) -> str:
+    """Geef de standaardtekst van een bericht."""
+    return BERICHTEN[sleutel][0 if taal.startswith("nl") else 1]
+
+
+def vul_in(tekst: str, waarden: dict[str, str | None], onbekend: str) -> str:
+    """Vul woorden als [tijd] in. Een regel waarvan iets onbekend is, valt weg.
+
+    Blijft er zo niets over, dan staat er "onbekend". Andere tekst tussen haken
+    blijft gewoon staan, dus een tikfout houdt een bericht nooit tegen.
+    """
+
+    def _woord(m: re.Match[str]) -> str:
+        naam = INVULWOORDEN.get(m[1].lower())
+        return m[0] if naam is None else (waarden.get(naam) or onbekend)
+
+    def _bekend(regel: str) -> bool:
+        namen = (INVULWOORDEN.get(w.lower()) for w in _WOORD.findall(regel))
+        return all(waarden.get(n) for n in namen if n)
+
+    regels = tekst.strip().splitlines()
+    over = "\n".join(r for r in regels if _bekend(r)).strip()
+    return _WOORD.sub(_woord, over or tekst.strip())
+
 
 ENGELS = {
     "Nog niets gedaan": "Nothing done yet",
@@ -10,6 +89,16 @@ ENGELS = {
     "Proefdraaien aangezet": "Dry run switched on",
     "Regels zijn nu echt actief": "The rules are now really active",
     "apparaat {id}": "device {id}",
+    "onbekend": "unknown",
+    "Uit": "Off",
+    "Thuis": "Home",
+    "Weg": "Away",
+    "Nacht": "Night",
+    "Vakantie": "Vacation",
+    "Aangepast": "Custom",
+    "Eigen tekst geweigerd, standaardtekst gestuurd": (
+        "Custom text was refused, sent the default text"
+    ),
     "Mislukt: {actie}": "Failed: {actie}",
     "Uitschakelen is niet gelukt. Klopt de alarmcode?": (
         "Disarming failed. Is the alarm code correct?"
@@ -17,9 +106,6 @@ ENGELS = {
     "Alarmpaneel is niet bereikbaar, alarm gestopt": (
         "Alarm panel is unavailable, sirens and lights stopped"
     ),
-    "🔓 Het alarm is uitgeschakeld om {tijd}.": "🔓 The alarm was disarmed at {tijd}.",
-    "🔒 Het alarm is ingeschakeld om {tijd}.": "🔒 The alarm was armed at {tijd}.",
-    "Home Assistant Notificatie": "Home Assistant notification",
     "Bericht: {tekst}": "Message: {tekst}",
     "Ochtend actief aan": "Morning active on",
     "Ochtend actief uit": "Morning active off",
@@ -34,20 +120,7 @@ ENGELS = {
     "Lampen terug naar hoe ze voor het alarm waren": (
         "Lights back to how they were before the alarm"
     ),
-    "Het alarm is afgegaan, wil je het uitzetten?": (
-        "The alarm was triggered, do you want to disarm it?"
-    ),
-    "🚨 Het alarm is afgegaan.": "🚨 The alarm was triggered.",
-    "Ja": "Yes",
-    "Nee": "No",
-    "Bericht: het alarm is afgegaan": "Message: the alarm was triggered",
-    "✅ Alarm is uitgezet": "✅ Alarm disarmed",
     "Telegram: Nee, alarm blijft actief": "Telegram: No, alarm stays active",
-    "Alarm blijft actief": "Alarm stays active",
-    "❌ Alarm blijft actief (niet uitgezet via Telegram)": (
-        "❌ Alarm stays active (not disarmed through Telegram)"
-    ),
-    "✅ Alarm is uitgezet via Telegram": "✅ Alarm disarmed through Telegram",
     "Telegram: Ja, alarm uitschakelen": "Telegram: Yes, disarm the alarm",
     "⚠️ Uitzetten is niet gelukt": "⚠️ Disarming failed",
     "Iedereen is weg: alarm aan": "Everyone has left: arming",
@@ -58,15 +131,13 @@ ENGELS = {
     ),
     "Toiletbezoek, telt niet als opstaan": "Toilet visit, does not count as getting up",
     "Opstaan herkend: alarm uit": "Someone got up: disarming",
-    "🔓 Alarm automatisch uitgeschakeld, want er is iemand opgestaan.": (
-        "🔓 Alarm disarmed automatically because someone got up."
-    ),
-    "Bericht: uitgeschakeld door opstaan": "Message: disarmed by getting up",
     "Schakelaar koppelen mislukt ({druk})": "Connecting the button failed ({druk})",
     "Schakelaar: lamp aan of uit": "Button: light on or off",
     "Schakelaar: lamp gedimd aan": "Button: light on dimmed",
     "Schakelaar lang ingedrukt: alarm uit": "Button held: disarming",
-    "Schakelaar lang ingedrukt: alarm aan (thuis)": "Button held: arming (home)",
+    "Schakelaar lang ingedrukt: alarm aan voor de nacht": (
+        "Button held: arming for the night"
+    ),
     "Inschakelen is niet gelukt, lamp wordt oranje": "Arming failed, light turns orange",
     "Schakelaar: lampen uit": "Button: lights off",
     "Schakelaar: {slot} op slot": "Button: locking {slot}",
